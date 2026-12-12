@@ -1,0 +1,56 @@
+name: Self-repair
+
+# 1. A workflow run that failed is re-run once (failed jobs only).
+# 2. Every day the live pieces are checked: each index's meta.json on Hugging Face,
+#    and the Cloudflare worker (PMC text + paraphrase vectors). A missing PMC meta with
+#    staging still present re-runs the merge. Anything else broken opens an issue (email).
+on:
+  workflow_run:
+    workflows: ["Build PMC full-text index", "Merge PMC index (staging already built)", "Build OpenAlex abstracts index", "AI-detection training data"]
+    types: [completed]
+  schedule:
+    - cron: "41 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  issues: write
+  contents: read
+
+jobs:
+  rerun:
+    if: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 2 }}
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run rerun ${{ github.event.workflow_run.id }} --failed --repo ${{ github.repository }}
+
+  health:
+    if: ${{ github.event_name != 'workflow_run' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check indexes and worker
+        id: check
+        run: |
+          bad=""
+          base=https://huggingface.co/datasets/mediawizards01/denwix-plag-index/resolve/main/v2
+          for n in en es de fr it ar oa-en oa-es oa-de oa-fr oa-it oa-ar pmc; do
+            c=$(curl -s -o /dev/null -w "%{http_code}" -L --retry 3 "$base/$n/meta.json")
+            [ "$c" = "200" ] || bad="$bad index:$n($c)"
+          done
+          w=https://denwix-plg-ai.denwix.workers.dev
+          c=$(curl -s -o /dev/null -w "%{http_code}" --retry 3 "$w/pmc/PMC1431509"); [ "$c" = "200" ] || bad="$bad worker-pmc($c)"
+          c=$(curl -s -o /dev/null -w "%{http_code}" --retry 3 -X POST -H "Content-Type: application/json" -d '{"texts":["health check"]}' "$w/"); [ "$c" = "200" ] || bad="$bad worker-ai($c)"
+          echo "bad=$bad" >> "$GITHUB_OUTPUT"
+          echo "result: ${bad:-all ok}"
+      - name: Repair PMC merge
+        if: ${{ contains(steps.check.outputs.bad, 'index:pmc') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run merge-pmc.yml --repo ${{ github.repository }}
+      - name: Report what could not be repaired
+        if: ${{ steps.check.outputs.bad != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh issue create --repo ${{ github.repository }} --title "Health check failed $(date -u +%F)" --body "Broken:${{ steps.check.outputs.bad }}. PMC merge re-run was started if pmc was missing."

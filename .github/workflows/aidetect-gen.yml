@@ -9,6 +9,8 @@ on:
         description: "Target pairs per language"
         required: true
         default: "150"
+  schedule:
+    - cron: "17 */6 * * *"   # keeps going (and resumes after any failure) until the target is reached
 
 concurrency:
   group: aidetect-gen
@@ -54,7 +56,7 @@ jobs:
           LANGS: ${{ matrix.langs }}
           OUT: data-${{ matrix.group }}.jsonl
           MAX_SECONDS: "19000"
-        run: cd aidetect && python gen.py "${{ inputs.per_lang }}" || true
+        run: cd aidetect && python gen.py "${{ inputs.per_lang || '150' }}" || true
       - name: Save to Hugging Face
         if: always()
         env:
@@ -67,3 +69,19 @@ jobs:
           HfApi().upload_file(path_or_fileobj="data-${{ matrix.group }}.jsonl", path_in_repo="aidetect/data-${{ matrix.group }}.jsonl",
                               repo_id="mediawizards01/denwix-plag-index", repo_type="dataset", commit_message="aidetect data ${{ matrix.group }}")
           PY
+
+  train:
+    needs: gen
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q numpy huggingface_hub
+      - name: Train and publish model.json
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: cd aidetect && python train.py | tee report.txt && cat report.txt >> "$GITHUB_STEP_SUMMARY"
