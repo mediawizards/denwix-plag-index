@@ -655,11 +655,13 @@ export async function check( text, opts = {}, onProgress = () => {}, signal = un
 		return [];
 	} ) : null;
 	// Wikipedia, plus the research abstracts (OpenAlex) where that index is built.
-	// Other Wikimedia projects (Wikisource, Wikibooks, Wikinews: build-cirrus.yml) where built; a missing index is skipped.
-	const names = ( opts.indexes || [ lang, 'oa-' + lang, 'pmc', 'epmc', 'ws-' + lang, 'wb-' + lang, 'wnews-' + lang ] );
+	// x-<lang>: one index for the smaller open sources (Wikisource, Wikibooks, Wikinews, Gutenberg, Stack Exchange);
+	// cc-<lang>: the open web (Common Crawl). An index that is not built yet is skipped.
+	const names = ( opts.indexes || [ lang, 'oa-' + lang, 'pmc', 'epmc', 'x-' + lang, 'cc-' + lang ] );
 	const metaList = await Promise.all( names.map( ( n ) => indexMeta( n, signal ) ) );
 	// 'oa' marks the indexes whose docs are "title<TAB>url": OpenAlex abstracts and PMC full-text journals.
-	const ixs = names.map( ( name, i ) => ( { name, m: metaList[ i ], oa: name.startsWith( 'oa-' ) || 'pmc' === name || 'epmc' === name, kind: 'pmc' === name || 'epmc' === name ? name : 'oa' } ) ).filter( ( x ) => x.m );
+	const ixs = names.map( ( name, i ) => ( { name, m: metaList[ i ], oa: name.startsWith( 'oa-' ) || 'pmc' === name || 'epmc' === name || /\t/.test( ( metaList[ i ] || {} ).docs || '' ),
+		kind: 'pmc' === name || 'epmc' === name ? name : ( name.startsWith( 'oa-' ) ? 'oa' : 'site' ) } ) ).filter( ( x ) => x.m );
 
 	if ( ! ixs.length && ! webJob ) {
 		const err = new Error( 'no index' );
@@ -719,6 +721,14 @@ export async function check( text, opts = {}, onProgress = () => {}, signal = un
 
 			if ( id ) {
 				src.text = await pmcText( id, signal );
+				src.mark = markSource( p, src.text );
+			}
+
+			// Wikisource / Wikibooks / Wikinews pages: current text from the Wikimedia API (it allows CORS).
+			const wm = url && url.match( /^https:\/\/([a-z-]+\.(?:wikisource|wikibooks|wikinews)\.org)\/wiki\// );
+
+			if ( wm ) {
+				src.text = await wikiText( wm[ 1 ], name, signal );
 				src.mark = markSource( p, src.text );
 			}
 		} else {
