@@ -1,4 +1,4 @@
-"""Open-web index from Common Crawl WET files (plain text of crawled pages) -> v2/cc-<lang>/.
+"""Open-web index from Common Crawl WET files (plain text of crawled pages) -> v2/ccb-<lang>/ (build area), published as v2/cc-<lang> by promote.py.
 
 Only fingerprints + "title<TAB>url" are kept (like a search engine index), 1 fingerprint in KEEP.
 Pages: first identified language is one of ours, >= 150 words, prose-like lines, no adult/gambling/spam hosts,
@@ -73,7 +73,7 @@ def main():
         if not d:
             continue
         shutil.rmtree("out", ignore_errors=True)
-        stage(f"cc-{lang}", a.shard, iter(d.values()), not a.no_upload, 0, a.keep)
+        stage(f"ccb-{lang}", a.shard, iter(d.values()), not a.no_upload, 0, a.keep)
 
 
 if __name__ == "__main__":

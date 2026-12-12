@@ -53,8 +53,8 @@ jobs:
               src = {"kind": "web", "lang": lang, "docs": "title\turl", "keep": 4, "keep_staging": True, "url": None,
                      "source": "Common Crawl ${{ inputs.crawl }} (fingerprints and links only)"}
               open("s.json", "w").write(json.dumps(src))
-              HfApi().upload_file(path_or_fileobj="s.json", path_in_repo=f"v2/cc-{lang}/source.json",
-                                  repo_id="mediawizards01/denwix-plag-index", repo_type="dataset", commit_message=f"cc-{lang} source")
+              HfApi().upload_file(path_or_fileobj="s.json", path_in_repo=f"v2/ccb-{lang}/source.json",
+                                  repo_id="mediawizards01/denwix-plag-index", repo_type="dataset", commit_message=f"ccb-{lang} source")
           open(os.environ["GITHUB_OUTPUT"], "a").write("matrix=" + json.dumps({"include": inc}) + "\n")
           print(len(inc), "jobs")
           PY
@@ -96,4 +96,4 @@ jobs:
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
           HF_HUB_DISABLE_PROGRESS_BARS: "1"
-        run: for l in en es de fr it ar; do python merge.py "cc-$l" || echo "merge cc-$l failed"; rm -rf stage final; done
+        run: for l in en es de fr it ar; do python merge.py "ccb-$l" && python promote.py "ccb-$l" "cc-$l" || echo "cc-$l failed"; rm -rf stage final; done

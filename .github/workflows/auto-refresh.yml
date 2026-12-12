@@ -1,0 +1,92 @@
+name: Auto refresh (all indexes + AI data)
+
+# Runs every day and starts what is due, so every source stays fresh without anyone touching it.
+#   day 2-12  : Wikipedia from the newest weekly dump, one language every 2 days -> v2/wn-<lang>
+#               (published over the live v2/<lang> only when repo variable AUTO_PROMOTE = true)
+#   day 14-19 : x-<lang> (Wikisource, Wikibooks, Wikinews; + Gutenberg and Stack Exchange in Jan/Apr/Jul/Oct)
+#   day 21    : 1000 new WET files of the newest Common Crawl -> cc-<lang> (rolling 6-month window of shards)
+#   day 25    : benchmark, results in the run summary
+#   day 1     : status.json commit (keeps scheduled workflows alive: GitHub stops them after 60 quiet days)
+# AI-detection data has its own schedules (aidetect-gen.yml every 6 h, aidetect-cf.yml nightly); failed runs
+# are retried by self-repair.yml. Manual run: pick a job and it starts now.
+on:
+  schedule:
+    - cron: "5 2 * * *"
+  workflow_dispatch:
+    inputs:
+      job:
+        description: "Start now: auto | wiki-<lang> | x-<lang> | cc | bench | clean"
+        required: true
+        default: "auto"
+      clean_paths:
+        description: "For job=clean: comma list of repo folders to delete (e.g. staging/x-it,v2/test-simple)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q huggingface_hub
+      - name: Start what is due
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          JOB: ${{ inputs.job || 'auto' }}
+          CLEAN: ${{ inputs.clean_paths }}
+          AUTO_PROMOTE: ${{ vars.AUTO_PROMOTE }}
+        run: |
+          python3 - <<'PY'
+          import datetime, json, os, subprocess
+          d = datetime.date.today(); job = os.environ["JOB"]
+          langs = ["en", "es", "de", "fr", "it", "ar"]
+          started = []
+          def run(wf, **kw):
+              cmd = ["gh", "workflow", "run", wf] + sum([["-f", f"{k}={v}"] for k, v in kw.items()], [])
+              print(" ".join(cmd), flush=True); subprocess.run(cmd, check=True); started.append(wf + " " + json.dumps(kw))
+          def wiki(l):
+              run("build-cirrus.yml", wiki=f"{l}wiki", name=f"wn-{l}", host=f"{l}.wikipedia.org", max_chunks="0",
+                  promote_to=l if os.environ.get("AUTO_PROMOTE") == "true" else "")
+          def x(l):
+              src = "wikisource,wikibooks,wikinews" + (",gutenberg,se" if d.month in (1, 4, 7, 10) or job != "auto" else "")
+              run("build-x.yml", lang=l, sources=src, max_per_source="0")
+          def cc():
+              import urllib.request
+              crawl = json.load(urllib.request.urlopen("https://index.commoncrawl.org/collinfo.json", timeout=60))[0]["id"]
+              m = d.year * 12 + d.month
+              run("build-cc.yml", crawl=crawl, start=str((m * 1000) % 80000), files="1000", per_job="25", shard_base=str((m % 6) * 40))
+          if job == "auto":
+              wday = {2: "en", 4: "es", 6: "de", 8: "fr", 10: "it", 12: "ar"}
+              xday = {14: "en", 15: "es", 16: "de", 17: "fr", 18: "it", 19: "ar"}
+              if d.day in wday: wiki(wday[d.day])
+              if d.day in xday: x(xday[d.day])
+              if d.day == 21: cc()
+              if d.day == 25: run("bench.yml", cases="cases.jsonl", wiki="", compare="false")
+          elif job.startswith("wiki-"): wiki(job[5:])
+          elif job.startswith("x-"): x(job[2:])
+          elif job == "cc": cc()
+          elif job == "bench": run("bench.yml", cases="cases.jsonl", wiki="", compare="false")
+          elif job == "clean":
+              from huggingface_hub import HfApi
+              for pth in filter(None, (p.strip() for p in os.environ["CLEAN"].split(","))):
+                  assert pth.startswith(("staging/", "v2/")) and pth.rstrip("/") not in ["v2/" + l for l in langs], pth
+                  try:
+                      HfApi().delete_folder(path_in_repo=pth, repo_id="mediawizards01/denwix-plag-index", repo_type="dataset", commit_message=f"clean {pth}")
+                      print("deleted", pth)
+                  except Exception as e:
+                      print("skip", pth, e)
+          if d.day == 1 or started:
+              s = json.load(open("status.json")) if os.path.exists("status.json") else {}
+              s["last_check"] = str(d); s.setdefault("started", []).extend(f"{d} {x}" for x in started); s["started"] = s["started"][-60:]
+              json.dump(s, open("status.json", "w"), indent=1)
+          PY
+      - name: Keep the schedule alive
+        run: |
+          git config user.name "denwix-bot"; git config user.email "actions@users.noreply.github.com"
+          git add status.json 2>/dev/null && git commit -qm "auto refresh status" && git push -q || echo "nothing to commit"
