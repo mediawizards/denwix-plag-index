@@ -16,7 +16,8 @@ REPO = "mediawizards01/denwix-plag-index"
 for f in HfApi().list_repo_files(REPO, repo_type="dataset"):
     if f.startswith("aidetect/data-") and f.endswith(".jsonl"):
         shutil.copy(hf_hub_download(REPO, f, repo_type="dataset"), os.path.basename(f))
-rows = [json.loads(l) for f in sorted(glob.glob("data-*.jsonl")) for l in open(f, encoding="utf-8")]
+from safejson import read as read_jsonl
+rows = [o for f in sorted(glob.glob("data-*.jsonl")) for o in read_jsonl(f)]
 rows = [r for r in rows if r["lang"] == "en"]
 random.Random(5).shuffle(rows)
 N = int(os.environ.get("PER_GROUP", "400"))

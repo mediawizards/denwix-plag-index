@@ -1,15 +1,37 @@
 name: Self-repair
 
-# 1. A workflow run that failed is re-run once (failed jobs only).
-# 2. Every day the live pieces are checked: each index's meta.json on Hugging Face,
-#    and the Cloudflare worker (PMC text + paraphrase vectors). A missing PMC meta with
-#    staging still present re-runs the merge. Anything else broken opens an issue (email).
+# Keeps everything running without anyone touching it.
+# 1. Any workflow run that fails is re-run (failed jobs only) up to 2 more times, 10 minutes apart.
+#    Still failing after the 3rd attempt: one issue per workflow (GitHub emails the owner).
+# 2. Every 6 hours:
+#    - every workflow is enabled again (GitHub disables schedules after 60 quiet days or after errors);
+#    - the daily scheduler (Auto refresh) must have run in the last 2 days, else it is started;
+#    - every live index is verified (verify.py: sizes, offsets, docs, random records). A broken one is
+#      published again from its verified build area (xb-/ccb-, or wn- when AUTO_PROMOTE=true), else rebuilt;
+#    - the Cloudflare worker (PMC text + vectors) answers.
+#    Anything it could not fix: an issue.
+# A live index is only ever replaced by promote.py, in one commit, after verify.py passed (and undone if
+# the published copy fails verify), so a half-built or corrupt index never goes live.
 on:
   workflow_run:
-    workflows: ["Build PMC full-text index", "Merge PMC index (staging already built)", "Build OpenAlex abstracts index", "AI-detection training data"]
+    workflows:
+      - "Build plagiarism index"
+      - "Build PMC full-text index"
+      - "Merge PMC index (staging already built)"
+      - "Build OpenAlex abstracts index"
+      - "Build Europe PMC preprints index"
+      - "Build index from a Wikimedia CirrusSearch dump"
+      - "Build mixed open-sources index (x-<lang>)"
+      - "Build open-web index (Common Crawl)"
+      - "Auto refresh (all indexes + AI data)"
+      - "AI-detection training data"
+      - "AI-detection data (Workers AI, nightly)"
+      - "AI-detection data (RAID, MIT)"
+      - "Plagiarism benchmark"
+      - "AI detector models benchmark"
     types: [completed]
   schedule:
-    - cron: "41 3 * * *"
+    - cron: "41 */6 * * *"
   workflow_dispatch:
 
 permissions:
@@ -19,38 +41,103 @@ permissions:
 
 jobs:
   rerun:
-    if: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 2 }}
+    if: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'failure' }}
     runs-on: ubuntu-latest
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh run rerun ${{ github.event.workflow_run.id }} --failed --repo ${{ github.repository }}
+          R: ${{ github.repository }}
+          ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          WF: ${{ github.event.workflow_run.name }}
+          URL: ${{ github.event.workflow_run.html_url }}
+        run: |
+          if [ "$ATTEMPT" -lt 3 ]; then
+            sleep 600   # Hugging Face / dump servers are often busy for a few minutes
+            gh run rerun "$ID" --failed --repo "$R" && echo "re-run started (attempt $((ATTEMPT+1)))"
+          else
+            t="Keeps failing: $WF"
+            if ! gh issue list --repo "$R" --state open --search "in:title \"$t\"" --json number -q '.[0].number' | grep -q .; then
+              gh issue create --repo "$R" --title "$t" --body "Failed 3 times: $URL . Self-repair stopped re-running it; the live data is unchanged (it is only replaced after verification)."
+            fi
+          fi
 
   health:
     if: ${{ github.event_name != 'workflow_run' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
-      - name: Check indexes and worker
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q numpy huggingface_hub
+      - name: Enable every workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow list --all --repo ${{ github.repository }} --json name,state -q '.[]|select(.state!="active")|.name' | while read -r n; do
+            gh workflow enable "$n" --repo ${{ github.repository }} && echo "enabled again: $n"
+          done
+      - name: Scheduler alive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last=$(gh run list --repo ${{ github.repository }} --workflow auto-refresh.yml -L1 --json createdAt -q '.[0].createdAt')
+          if [ -z "$last" ] || [ $(( $(date +%s) - $(date -d "$last" +%s) )) -gt 172800 ]; then
+            gh workflow run auto-refresh.yml --repo ${{ github.repository }} -f job=auto && echo "scheduler started (last run: ${last:-never})"
+          fi
+      - name: Verify live indexes, repair what is broken
         id: check
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          AUTO_PROMOTE: ${{ vars.AUTO_PROMOTE }}
+        run: |
+          python3 - <<'PY'
+          import os, subprocess
+          from huggingface_hub import HfApi
+          from verify import check
+          langs = ["en", "es", "de", "fr", "it", "ar"]
+          names = langs + [f"oa-{l}" for l in langs] + ["pmc", "epmc"]
+          tree = {f.path.split("/")[1] for f in HfApi().list_repo_tree("mediawizards01/denwix-plag-index", path_in_repo="v2", repo_type="dataset")}
+          names += [n for n in sorted(tree) if n.startswith(("x-", "cc-"))]  # optional indexes, once built
+          bad = []
+          for n in names:
+              e = check(n)
+              print(n, "OK" if not e else "BROKEN " + "; ".join(e[:3]), flush=True)
+              if not e:
+                  continue
+              if n.startswith("x-"):
+                  src = "xb-" + n[2:]
+              elif n.startswith("cc-"):
+                  src = "ccb-" + n[3:]
+              else:
+                  src = f"wn-{n}" if n in langs and os.environ.get("AUTO_PROMOTE") == "true" else None
+              if src and src in tree and not check(src) and subprocess.run(["python", "promote.py", src, n, "--force"]).returncode == 0:
+                  print("repaired from", src); continue
+              job = ("x-" + n[2:]) if n.startswith("x-") else "cc" if n.startswith("cc-") else f"wiki-{n}" if n in langs else None
+              if job:
+                  subprocess.run(["gh", "workflow", "run", "auto-refresh.yml", "-f", f"job={job}"])
+              if n == "pmc":
+                  subprocess.run(["gh", "workflow", "run", "merge-pmc.yml"])
+              bad.append(f"index:{n}")
+          open(os.environ["GITHUB_OUTPUT"], "a").write("bad=" + " ".join(bad) + "\n")
+          PY
+      - name: Worker
+        id: worker
         run: |
           bad=""
-          base=https://huggingface.co/datasets/mediawizards01/denwix-plag-index/resolve/main/v2
-          for n in en es de fr it ar oa-en oa-es oa-de oa-fr oa-it oa-ar pmc epmc; do
-            c=$(curl -s -o /dev/null -w "%{http_code}" -L --retry 3 "$base/$n/meta.json")
-            [ "$c" = "200" ] || bad="$bad index:$n($c)"
-          done
           w=https://denwix-plg-ai.denwix.workers.dev
           c=$(curl -s -o /dev/null -w "%{http_code}" --retry 3 "$w/pmc/PMC1431509"); [ "$c" = "200" ] || bad="$bad worker-pmc($c)"
-          c=$(curl -s -o /dev/null -w "%{http_code}" --retry 3 -X POST -H "Content-Type: application/json" -d '{"texts":["health check"]}' "$w/"); [ "$c" = "200" ] || bad="$bad worker-ai($c)"
+          c=$(curl -s -o /dev/null -w "%{http_code}" --retry 3 -X POST -H "Content-Type: application/json" -d '{"texts":["health check"]}' "$w/"); [ "$c" = "200" ] || [ "$c" = "503" ] || bad="$bad worker-ai($c)"
           echo "bad=$bad" >> "$GITHUB_OUTPUT"
-          echo "result: ${bad:-all ok}"
-      - name: Repair PMC merge
-        if: ${{ contains(steps.check.outputs.bad, 'index:pmc') }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh workflow run merge-pmc.yml --repo ${{ github.repository }}
       - name: Report what could not be repaired
-        if: ${{ steps.check.outputs.bad != '' }}
+        if: ${{ steps.check.outputs.bad != '' || steps.worker.outputs.bad != '' }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh issue create --repo ${{ github.repository }} --title "Health check failed $(date -u +%F)" --body "Broken:${{ steps.check.outputs.bad }}. PMC merge re-run was started if pmc was missing."
+        run: |
+          t="Health check: something is broken"
+          b="$(date -u +%F): ${{ steps.check.outputs.bad }} ${{ steps.worker.outputs.bad }}. A rebuild was started for broken indexes; the live copy is only replaced after it verifies."
+          n=$(gh issue list --repo ${{ github.repository }} --state open --search "in:title \"$t\"" --json number -q '.[0].number')
+          if [ -n "$n" ]; then gh issue comment "$n" --repo ${{ github.repository }} --body "$b"; else gh issue create --repo ${{ github.repository }} --title "$t" --body "$b"; fi

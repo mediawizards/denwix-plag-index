@@ -24,14 +24,7 @@ jobs:
       - run: pip install -q datasets huggingface_hub
       - name: Stream RAID
         run: cd aidetect && python raid.py "${{ inputs.per_lang }}"
-      - name: Save to Hugging Face
+      - name: Save to Hugging Face (never with fewer rows than before)
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
-        run: |
-          cd aidetect
-          wc -l data-raid.jsonl
-          python - <<'PY'
-          from huggingface_hub import HfApi
-          HfApi().upload_file(path_or_fileobj="data-raid.jsonl", path_in_repo="aidetect/data-raid.jsonl",
-                              repo_id="mediawizards01/denwix-plag-index", repo_type="dataset", commit_message="aidetect data raid (MIT)")
-          PY
+        run: cd aidetect && python hfsync.py put data-raid.jsonl

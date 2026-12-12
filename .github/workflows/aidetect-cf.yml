@@ -33,16 +33,7 @@ jobs:
       - name: Resume from Hugging Face
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
-        run: |
-          cd aidetect
-          python - <<'PY'
-          from huggingface_hub import hf_hub_download
-          import shutil
-          try:
-              shutil.copy(hf_hub_download("mediawizards01/denwix-plag-index", "aidetect/data-cf.jsonl", repo_type="dataset"), "data-cf.jsonl"); print("resumed")
-          except Exception as e:
-              print("fresh start", e)
-          PY
+        run: cd aidetect && python hfsync.py get data-cf.jsonl
       - name: Generate
         env:
           GEN: cf
@@ -51,17 +42,10 @@ jobs:
           OUT: data-cf.jsonl
           MAX_SECONDS: "6000"
         run: cd aidetect && python gen.py 600 || true
-      - name: Save to Hugging Face
+      - name: Save to Hugging Face (never with fewer rows than before)
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
-        run: |
-          cd aidetect
-          wc -l data-cf.jsonl || exit 0
-          python - <<'PY'
-          from huggingface_hub import HfApi
-          HfApi().upload_file(path_or_fileobj="data-cf.jsonl", path_in_repo="aidetect/data-cf.jsonl",
-                              repo_id="mediawizards01/denwix-plag-index", repo_type="dataset", commit_message="aidetect data cf")
-          PY
+        run: cd aidetect && python hfsync.py put data-cf.jsonl
       - name: Train and publish model.json
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}

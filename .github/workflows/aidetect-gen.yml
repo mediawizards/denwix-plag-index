@@ -39,17 +39,7 @@ jobs:
       - name: Resume from Hugging Face
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
-        run: |
-          cd aidetect
-          python - <<'PY'
-          from huggingface_hub import hf_hub_download
-          import shutil
-          try:
-              p = hf_hub_download("mediawizards01/denwix-plag-index", "aidetect/data-${{ matrix.group }}.jsonl", repo_type="dataset")
-              shutil.copy(p, "data-${{ matrix.group }}.jsonl"); print("resumed")
-          except Exception as e:
-              print("fresh start", e)
-          PY
+        run: cd aidetect && python hfsync.py get data-${{ matrix.group }}.jsonl
       - name: Generate (${{ matrix.langs }})
         env:
           GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
@@ -57,18 +47,11 @@ jobs:
           OUT: data-${{ matrix.group }}.jsonl
           MAX_SECONDS: "19000"
         run: cd aidetect && python gen.py "${{ inputs.per_lang || '150' }}" || true
-      - name: Save to Hugging Face
+      - name: Save to Hugging Face (never with fewer rows than before)
         if: always()
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
-        run: |
-          cd aidetect
-          wc -l data-${{ matrix.group }}.jsonl || exit 0
-          python - <<'PY'
-          from huggingface_hub import HfApi
-          HfApi().upload_file(path_or_fileobj="data-${{ matrix.group }}.jsonl", path_in_repo="aidetect/data-${{ matrix.group }}.jsonl",
-                              repo_id="mediawizards01/denwix-plag-index", repo_type="dataset", commit_message="aidetect data ${{ matrix.group }}")
-          PY
+        run: cd aidetect && python hfsync.py put data-${{ matrix.group }}.jsonl
 
   train:
     needs: gen

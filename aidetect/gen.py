@@ -105,8 +105,17 @@ def main():
     per = int(sys.argv[1])
     have = {}
     if os.path.exists(OUT):
-        for l in open(OUT, encoding="utf-8"):
-            o = json.loads(l)
+        from safejson import repair
+        rows = repair(OUT)  # drops a half-written last line from a stopped job
+        # keep whole pairs only: a human text whose AI twin was cut off is removed too
+        titles = {}
+        for o in rows:
+            titles.setdefault((o["lang"], o["title"]), set()).add(o["label"])
+        rows = [o for o in rows if titles[(o["lang"], o["title"])] == {0, 1}]
+        with open(OUT, "w", encoding="utf-8") as g:
+            for o in rows:
+                g.write(json.dumps(o, ensure_ascii=False) + "\n")
+        for o in rows:
             have[o["lang"]] = have.get(o["lang"], 0) + (o["label"] == 0)
     f = open(OUT, "a", encoding="utf-8")
     made = 0

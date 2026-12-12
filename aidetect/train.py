@@ -24,7 +24,8 @@ if not LOCAL:
     for f in api.list_repo_files(REPO, repo_type="dataset"):
         if f.startswith("aidetect/") and f.endswith((".jsonl", "vectors.json")):
             shutil.copy(hf_hub_download(REPO, f, repo_type="dataset"), os.path.basename(f))
-rows = [json.loads(l) for f in sorted(glob.glob("data-*.jsonl")) for l in open(f, encoding="utf-8")]
+from safejson import read as read_jsonl
+rows = [o for f in sorted(glob.glob("data-*.jsonl")) for o in read_jsonl(f)]
 cache = "vectors.json"  # sha1(text) -> int8 vector
 known = json.load(open(cache)) if os.path.exists(cache) else {}
 key = lambda r: hashlib.sha1(r["text"][:2000].encode()).hexdigest()
