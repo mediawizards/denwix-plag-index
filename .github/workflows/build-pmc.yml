@@ -38,7 +38,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -q numpy regex huggingface_hub
+      - run: pip install -q numpy regex huggingface_hub pyarrow
       - name: Fingerprint ${{ matrix.prefixes }}
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
@@ -58,7 +58,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -q numpy regex huggingface_hub
+      - run: pip install -q numpy regex huggingface_hub pyarrow
       - name: Merge and publish pmc
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
