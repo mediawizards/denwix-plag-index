@@ -1,0 +1,6 @@
+{
+ "last_check": "2026-12-12",
+ "started": [
+  "2026-12-12 build-cirrus.yml {\"wiki\": \"eswiki\", \"name\": \"wn-es\", \"host\": \"es.wikipedia.org\", \"max_chunks\": \"0\", \"promote_to\": \"\"}"
+ ]
+}
