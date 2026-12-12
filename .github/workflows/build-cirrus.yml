@@ -1,0 +1,113 @@
+name: Build index from a Wikimedia CirrusSearch dump
+
+# Fresh weekly official dumps (dumps.wikimedia.org/other/cirrus_search_index, CC BY-SA) of any Wikimedia
+# project -> v2/<name>/ on Hugging Face. One job per dump chunk (streamed), then one merge.
+# Examples: wiki=enwiki name=wn-en host=en.wikipedia.org | wiki=enwikisource name=ws-en host=en.wikisource.org
+on:
+  workflow_dispatch:
+    inputs:
+      wiki:
+        description: "Dump name, e.g. enwiki, arwiki, enwikisource, dewikibooks, frwikinews"
+        required: true
+      name:
+        description: "Index folder under v2/ (e.g. wn-en)"
+        required: true
+      host:
+        description: "Site host for links/verification, e.g. en.wikipedia.org"
+        required: true
+      date:
+        description: "Dump date YYYYMMDD (empty = newest)"
+        required: false
+        default: ""
+      max_chunks:
+        description: "0 = all; small number = quick test"
+        required: true
+        default: "0"
+
+concurrency:
+  group: index-${{ inputs.name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q huggingface_hub
+      - id: plan
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          WIKI: ${{ inputs.wiki }}
+          NAME: ${{ inputs.name }}
+          HOST: ${{ inputs.host }}
+          DATE: ${{ inputs.date }}
+          CAP: ${{ inputs.max_chunks }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, urllib.request, time
+          from huggingface_hub import HfApi
+          B = "https://dumps.wikimedia.org/other/cirrus_search_index/"
+          get = lambda u: urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "DenwixPlagIndex/1.0"}), timeout=60).read().decode()
+          date = os.environ["DATE"] or sorted(re.findall(r'href="(\d{8})/"', get(B)))[-1]
+          d = f"{B}{date}/index_name%3D{os.environ['WIKI']}_content/"
+          files = sorted(set(re.findall(r'href="([^"]+\.json\.bz2)"', get(d))))
+          cap = int(os.environ["CAP"])
+          files = files[:cap] if cap else files
+          if not files:
+              raise SystemExit("no dump chunks at " + d)
+          host, name = os.environ["HOST"], os.environ["NAME"]
+          lang = host.split(".")[0]
+          proj = host.split(".")[1]
+          src = {"kind": "wiki" if proj == "wikipedia" else proj, "lang": lang, "host": host,
+                 "source": f"{os.environ['WIKI']} cirrussearch {date} (CC BY-SA)", "url": f"https://{host}/wiki/{{title}}"}
+          open("source.json", "w").write(json.dumps(src))
+          HfApi().upload_file(path_or_fileobj="source.json", path_in_repo=f"v2/{name}/source.json",
+                              repo_id="mediawizards01/denwix-plag-index", repo_type="dataset", commit_message=f"{name} source")
+          line = "matrix=" + json.dumps({"include": [{"shard": i, "url": d + f} for i, f in enumerate(files)]})
+          print(date, len(files), "chunks")
+          open(os.environ["GITHUB_OUTPUT"], "a").write(line + "\n")
+          PY
+
+  shard:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 6   # dumps.wikimedia.org asks for few parallel downloads
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q numpy pyarrow regex huggingface_hub
+      - name: Fingerprint chunk ${{ matrix.shard }}
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_HUB_DISABLE_PROGRESS_BARS: "1"
+        run: python build_cirrus.py "${{ inputs.name }}" "${{ matrix.shard }}" "${{ matrix.url }}"
+
+  merge:
+    needs: shard
+    if: ${{ success() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q numpy regex huggingface_hub
+      - name: Merge and publish
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_HUB_DISABLE_PROGRESS_BARS: "1"
+        run: python merge.py "${{ inputs.name }}"

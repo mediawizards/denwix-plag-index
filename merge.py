@@ -101,6 +101,12 @@ def main():
             "part_starts": [int(offsets[p * PER]) for p in range(PARTS)], "dropped_common": dropped, "max_df": MAX_DF,
             "shards": [int(s) for s in shards], "built": time.strftime("%Y-%m-%d"),
             "url": None if oa or pmc else f"https://{a.lang}.wikipedia.org/wiki/{{title}}"}
+    # cirrus builds (build_cirrus.py) publish v2/<name>/source.json: kind, lang, source, url, host
+    try:
+        from huggingface_hub import hf_hub_download
+        meta.update(json.load(open(hf_hub_download(REPO, f"v2/{a.lang}/source.json", repo_type="dataset"))))
+    except Exception:  # noqa: BLE001
+        pass
     if pmc:
         meta["keep"] = PMC_KEEP  # only fingerprints with key % keep == 0 are stored
     json.dump(meta, open(f"{out}/meta.json", "w"), indent=1)
