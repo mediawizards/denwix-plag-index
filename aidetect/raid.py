@@ -11,6 +11,7 @@ from datasets import load_dataset
 
 PER = int(sys.argv[1]) if len(sys.argv) > 1 else 500
 STOP = time.time() + 5 * 3600
+CAP = PER // 9 + 1  # per generator model
 
 
 def clip(t):
@@ -44,24 +45,31 @@ def run(config, split, lang_of, only=None):
         text = clip(r.get("generation"))
         if not text or not sid:
             continue
-        if str(r.get("model")) == "human":
-            human[sid] = (r, text)
+        m = str(r.get("model"))
+        done = pairs.setdefault(lang, {})
+        if m == "human":
+            human[sid] = text
+            g = gens.pop(sid, None)
+            if g is None or sid in done:
+                continue
+            m, ai, dom = g
+            if used_models.get(m, 0) >= CAP:
+                continue
         else:
-            gens.setdefault(sid, []).append((r, text))
-        if sid in human and gens.get(sid) and sid not in pairs.setdefault(lang, {}):
-            # rotate generators: pick the model used least so far
-            r2, ai = min(gens[sid], key=lambda g: used_models.get(g[0].get("model"), 0))
-            m = str(r2.get("model"))
-            used_models[m] = used_models.get(m, 0) + 1
-            hr, ht = human[sid]
-            title = f"raid:{sid}"
-            dom = r2.get("domain", "")
-            out.append({"lang": lang, "title": title, "label": 0, "kind": f"raid-human-{dom}", "text": ht})
-            out.append({"lang": lang, "title": title, "label": 1, "kind": f"raid-{dom}", "model": m, "text": ai})
-            pairs[lang][sid] = 1
-            gens.pop(sid, None); human.pop(sid, None)
-        if len(human) > 200000:  # memory guard
-            human.clear(); gens.clear()
+            # RAID is sorted by model: cap each generator so all ~11 models end up in the set
+            if used_models.get(m, 0) >= CAP or sid in done:
+                continue
+            dom = r.get("domain", "")
+            if sid not in human:
+                if len(gens) < 300000:
+                    gens.setdefault(sid, (m, text, dom))
+                continue
+            ai = text
+        used_models[m] = used_models.get(m, 0) + 1
+        title = f"raid:{sid}"
+        out.append({"lang": lang, "title": title, "label": 0, "kind": f"raid-human-{dom}", "text": human[sid]})
+        out.append({"lang": lang, "title": title, "label": 1, "kind": f"raid-{dom}", "model": m, "text": ai})
+        done[sid] = 1
     print(config, split, "seen", seen, "pairs", {k: len(v) for k, v in pairs.items()}, "models", used_models, flush=True)
     return out
 
@@ -69,7 +77,7 @@ def run(config, split, lang_of, only=None):
 rows = []
 rows += run("raid", "train", lambda r: "en", only="en")
 try:  # RAID-extra has German (and Czech); keep German only
-    rows += run("raid", "extra", lambda r: "de" if "german" in str(r.get("domain", "")).lower() else None)
+    rows += run("raid", "extra", lambda r: "de" if "german" in str(r.get("domain", "")).lower() else None, only="de")
 except Exception as e:
     print("no extra split:", e, flush=True)
 random.Random(1).shuffle(rows)
