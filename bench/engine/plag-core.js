@@ -633,6 +633,37 @@ function fillDense( mark, at, p ) {
  * web search: a function of the prepared text that resolves to { pages }).
  * onProgress( fraction, stage ) where stage is 'index', 'sources' or 'web'.
  */
+/**
+ * When the indexes this language uses were last updated (v2/status.json, written by promote.py on every
+ * automatic update; older indexes fall back to their meta.json build date).
+ * Returns { date: 'YYYY-MM-DD', list: [ { name, date, version, docs } ] } or null.
+ */
+export async function dataStatus( lang, signal ) {
+	const names = [ lang, 'oa-' + lang, 'pmc', 'epmc', 'x-' + lang, 'cc-' + lang ];
+	let st = null;
+
+	try {
+		const r = await fetch( INDEX + 'status.json', { signal } );
+		st = r.ok ? await r.json() : null;
+	} catch ( e ) {
+		st = null;
+	}
+
+	const list = [];
+
+	for ( const n of names ) {
+		const s = st && st.indexes && st.indexes[ n ];
+		const m = s ? null : ( n === lang ? await indexMeta( n, signal ) : null );
+		const date = String( ( s && ( s.updated || s.built ) ) || ( m && m.built ) || '' ).slice( 0, 10 );
+
+		if ( date ) {
+			list.push( { name: n, date, version: ( s && s.version ) || 1, docs: ( s && s.documents ) || 0 } );
+		}
+	}
+
+	return list.length ? { date: list.map( ( x ) => x.date ).sort().pop(), list } : null;
+}
+
 export async function check( text, opts = {}, onProgress = () => {}, signal = undefined ) {
 	const t0 = Date.now();
 	const lang = LANGS.includes( opts.lang ) ? opts.lang : 'en';
