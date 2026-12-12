@@ -26,6 +26,7 @@ export default {
 		try {
 			if ( '/tr' === path ) return json( await translate( env, body ), cors );
 			if ( '/ai' === path ) return json( await aiScore( env, body ), cors );
+			if ( path.startsWith( '/repo/' ) ) return json( await repo( env, path.slice( 6 ), body, req ), cors );
 			const texts = Array.isArray( body && body.texts ) ? body.texts.slice( 0, 64 ).map( ( t ) => String( t ).slice( 0, 2000 ) ) : [];
 			if ( ! texts.length ) return new Response( 'no texts', { status: 400, headers: cors } );
 			const t0 = Date.now();
@@ -132,6 +133,107 @@ async function pmcText( id, cors ) {
 	await caches.default.put( S3 + id, res.clone() );
 	return withCors( res, cors );
 }
+/* ------------------------------------------------------------ student repository (D1, binding REPO)
+ * Saved per document: day, language, word count, the fingerprints (52-bit numbers) and the SHA-256 of
+ * its removal code. Never text, file name, IP or anything about the person.
+ *   add   {fps: [hex16...], lang, words}  -> {id, code}
+ *   match {fps: [hex16...], mine: [id...]} -> {docs: [{id, day, words, hits: [hex16...]}]}
+ *   del   {code}                          -> {deleted: n}
+ */
+const REPO_SAVES_PER_DAY = 20; // per IP subnet; the subnet is kept hashed, only for today's count
+const REPO_FP_PER_DAY = 90000; // all saves together (free D1: 100k rows written a day)
+const REPO_MIN_WORDS = 150;
+const REPO_MAX_DF = 50; // a fingerprint in this many saved documents is a stock phrase, not a copy
+
+const h52 = ( hex ) => parseInt( String( hex ).slice( 0, 13 ), 16 );
+const hex = ( n ) => n.toString( 16 ).padStart( 13, '0' );
+async function sha256( s ) {
+	const b = await crypto.subtle.digest( 'SHA-256', new TextEncoder().encode( s ) );
+	return [ ...new Uint8Array( b ) ].map( ( x ) => x.toString( 16 ).padStart( 2, '0' ) ).join( '' );
+}
+function cleanFps( list, max ) {
+	return [ ...new Set( ( Array.isArray( list ) ? list : [] ).filter( ( x ) => /^[0-9a-f]{13,16}$/.test( x ) ).map( h52 ) ) ].slice( 0, max );
+}
+let SCHEMA = false;
+async function schema( db ) {
+	if ( SCHEMA ) return;
+	await db.batch( [
+		db.prepare( 'CREATE TABLE IF NOT EXISTS docs (id INTEGER PRIMARY KEY AUTOINCREMENT, day TEXT, lang TEXT, words INTEGER, nfp INTEGER, del TEXT)' ),
+		db.prepare( 'CREATE TABLE IF NOT EXISTS fp (h INTEGER, doc INTEGER)' ),
+		db.prepare( 'CREATE INDEX IF NOT EXISTS fp_h ON fp (h)' ),
+		db.prepare( 'CREATE INDEX IF NOT EXISTS fp_doc ON fp (doc)' ),
+		db.prepare( 'CREATE INDEX IF NOT EXISTS docs_del ON docs (del)' ),
+		db.prepare( 'CREATE TABLE IF NOT EXISTS quota (k TEXT PRIMARY KEY, n INTEGER)' ),
+	] );
+	SCHEMA = true;
+}
+
+async function repo( env, op, body, req ) {
+	const db = env.REPO;
+	if ( ! db ) throw new Error( 'repository off' );
+	await schema( db );
+	const day = new Date().toISOString().slice( 0, 10 );
+
+	if ( 'add' === op ) {
+		const fps = cleanFps( body.fps, 3000 );
+		const words = Math.max( 0, Math.min( 1e6, parseInt( body.words, 10 ) || 0 ) );
+		const lang = /^[a-z]{2}$/.test( body.lang ) ? body.lang : 'xx';
+		if ( words < REPO_MIN_WORDS || fps.length < 20 ) throw new Error( 'too short' );
+		const ip = req.headers.get( 'CF-Connecting-IP' ) || '';
+		const net = ip.includes( ':' ) ? ip.split( ':' ).slice( 0, 3 ).join( ':' ) : ip.split( '.' ).slice( 0, 3 ).join( '.' );
+		const who = 'ip:' + day + ':' + ( await sha256( 'denwix-repo|' + net ) ).slice( 0, 16 );
+		const all = 'all:' + day;
+		const q = await db.prepare( 'SELECT k, n FROM quota WHERE k IN (?, ?)' ).bind( who, all ).all();
+		const used = Object.fromEntries( q.results.map( ( r ) => [ r.k, r.n ] ) );
+		if ( ( used[ who ] || 0 ) >= REPO_SAVES_PER_DAY ) return { error: 'limit', limit: 'you' };
+		if ( ( used[ all ] || 0 ) + fps.length > REPO_FP_PER_DAY ) return { error: 'limit', limit: 'day' };
+		const code = [ ...crypto.getRandomValues( new Uint8Array( 10 ) ) ].map( ( x ) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[ x % 32 ] ).join( '' ).replace( /(.{5})(?=.)/g, '$1-' );
+		const doc = await db.prepare( 'INSERT INTO docs (day, lang, words, nfp, del) VALUES (?, ?, ?, ?, ?) RETURNING id' )
+			.bind( day, lang, words, fps.length, await sha256( code ) ).first();
+		const st = [];
+		for ( let i = 0; i < fps.length; i += 45 ) {
+			const part = fps.slice( i, i + 45 );
+			st.push( db.prepare( 'INSERT INTO fp (h, doc) VALUES ' + part.map( () => '(?, ?)' ).join( ', ' ) ).bind( ...part.flatMap( ( h ) => [ h, doc.id ] ) ) );
+		}
+		st.push( db.prepare( 'INSERT INTO quota (k, n) VALUES (?, 1) ON CONFLICT(k) DO UPDATE SET n = n + 1' ).bind( who ) );
+		st.push( db.prepare( 'INSERT INTO quota (k, n) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET n = n + ?' ).bind( all, fps.length, fps.length ) );
+		st.push( db.prepare( "DELETE FROM quota WHERE k NOT LIKE ? AND k NOT LIKE ?" ).bind( 'ip:' + day + ':%', 'all:' + day ) );
+		await db.batch( st );
+		return { id: doc.id, code };
+	}
+
+	if ( 'match' === op ) {
+		const fps = cleanFps( body.fps, 600 );
+		const mine = new Set( ( Array.isArray( body.mine ) ? body.mine : [] ).map( Number ) );
+		const by = new Map();
+		for ( let i = 0; i < fps.length; i += 90 ) {
+			const part = fps.slice( i, i + 90 );
+			const r = await db.prepare( 'SELECT h, doc FROM fp WHERE h IN (' + part.map( () => '?' ).join( ',' ) + ')' ).bind( ...part ).all();
+			const df = new Map();
+			r.results.forEach( ( x ) => df.set( x.h, ( df.get( x.h ) || 0 ) + 1 ) );
+			r.results.forEach( ( x ) => {
+				if ( mine.has( x.doc ) || df.get( x.h ) >= REPO_MAX_DF ) return;
+				if ( ! by.has( x.doc ) ) by.set( x.doc, new Set() );
+				by.get( x.doc ).add( x.h );
+			} );
+		}
+		const top = [ ...by ].filter( ( [ , s ] ) => s.size >= 3 ).sort( ( a, b ) => b[ 1 ].size - a[ 1 ].size ).slice( 0, 5 );
+		if ( ! top.length ) return { docs: [] };
+		const meta = await db.prepare( 'SELECT id, day, words FROM docs WHERE id IN (' + top.map( () => '?' ).join( ',' ) + ')' ).bind( ...top.map( ( t ) => t[ 0 ] ) ).all();
+		const m = new Map( meta.results.map( ( x ) => [ x.id, x ] ) );
+		return { docs: top.filter( ( t ) => m.has( t[ 0 ] ) ).map( ( [ id, s ] ) => ( { id, day: m.get( id ).day, words: m.get( id ).words, hits: [ ...s ].map( hex ) } ) ) };
+	}
+
+	if ( 'del' === op ) {
+		const code = String( body.code || '' ).toUpperCase().replace( /[^A-Z0-9]/g, '' ).replace( /(.{5})(?=.)/g, '$1-' );
+		const d = await db.prepare( 'SELECT id FROM docs WHERE del = ?' ).bind( await sha256( code ) ).first();
+		if ( ! d ) return { deleted: 0 };
+		await db.batch( [ db.prepare( 'DELETE FROM fp WHERE doc = ?' ).bind( d.id ), db.prepare( 'DELETE FROM docs WHERE id = ?' ).bind( d.id ) ] );
+		return { deleted: 1, id: d.id };
+	}
+	throw new Error( 'unknown' );
+}
+
 // Europe PMC preprint full text (JATS XML from their REST API) -> plain body text, cached a day.
 const EPMC = 'https://www.ebi.ac.uk/europepmc/webservices/rest/';
 async function epmcText( id, cors ) {
