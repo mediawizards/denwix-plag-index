@@ -30,9 +30,17 @@ jobs:
       - id: plan
         run: |
           python3 - <<'PY'
-          import json, os, re, urllib.request
-          html = urllib.request.urlopen("https://ftp.ebi.ac.uk/pub/databases/pmc/preprints/", timeout=60).read().decode()
-          files = sorted(set(re.findall(r'href="(PPR\d+_PPR\d+\.xml\.gz)"', html)), key=lambda f: int(re.match(r"PPR(\d+)", f).group(1)))
+          import json, os, re, time, urllib.request
+          # The EBI server sometimes refuses runner connections: retry, then fall back to the list seen on 2026-12-12.
+          files = ["PPR7001_PPR208218.xml.gz", "PPR208220_PPR298000.xml.gz", "PPR298020_PPR410457.xml.gz", "PPR410458_PPR517484.xml.gz",
+                   "PPR517485_PPR634284.xml.gz", "PPR634307_PPR805750.xml.gz", "PPR805906_PPR1080936.xml.gz", "PPR1080976_PPR1343247.xml.gz"]
+          for t in range(8):
+              try:
+                  html = urllib.request.urlopen("https://ftp.ebi.ac.uk/pub/databases/pmc/preprints/", timeout=60).read().decode()
+                  files = sorted(set(re.findall(r'href="(PPR\d+_PPR\d+\.xml\.gz)"', html)), key=lambda f: int(re.match(r"PPR(\d+)", f).group(1)))
+                  break
+              except Exception as e:
+                  print("list retry", t, e); time.sleep(20 * (t + 1))
           cap = int("${{ inputs.max_files }}" or 0)
           if cap:
               files = files[:cap]
