@@ -19,6 +19,7 @@ concurrency:
 
 permissions:
   contents: read
+  issues: write
 
 jobs:
   gen:
@@ -49,4 +50,7 @@ jobs:
       - name: Train and publish model.json
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
-        run: cd aidetect && python train.py | tee report.txt && cat report.txt >> "$GITHUB_STEP_SUMMARY"
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd aidetect && python train.py | tee report.txt && cat report.txt >> "$GITHUB_STEP_SUMMARY"
+          python ../notify.py --train report.txt

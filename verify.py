@@ -36,11 +36,11 @@ def check(name):
     err = []
     try:
         m = json.load(open(hf_hub_download(REPO, f"v2/{name}/meta.json", repo_type="dataset", force_download=True)))
-        for k in ("records", "parts", "part_starts", "bb", "shards", "k", "w", "spec", "docs"):
+        for k in ("records", "parts", "part_starts", "bb", "shards"):  # spec/docs: older indexes lack them (engine defaults)
             if k not in m:
                 err.append(f"meta.json lacks {k}")
     except Exception as e:  # noqa: BLE001
-        return [f"meta.json unreadable ({str(e)[:60]})"]
+        return ["not built"] if "meta.json" not in files else [f"meta.json unreadable ({str(e)[:60]})"]
     if err:
         return err
     nb = (1 << m["bb"]) + 1

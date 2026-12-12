@@ -44,13 +44,13 @@ def main():
     out = f"final/v2/{a.lang}"
     os.makedirs(out, exist_ok=True)
     # cirrus / mixed builds publish v2/<name>/source.json: kind, lang, source, url, host, docs, keep, keep_staging
-    src = {}
+    srcj = {}
     try:
         from huggingface_hub import hf_hub_download
-        src = json.load(open(hf_hub_download(REPO, f"v2/{a.lang}/source.json", repo_type="dataset")))
+        srcj = json.load(open(hf_hub_download(REPO, f"v2/{a.lang}/source.json", repo_type="dataset")))
     except Exception:  # noqa: BLE001
         pass
-    keep_n = int(src.get("keep") or (PMC_KEEP if a.lang in ("pmc", "epmc") else 1))
+    keep_n = int(srcj.get("keep") or (PMC_KEEP if a.lang in ("pmc", "epmc") else 1))
     offsets = np.zeros((1 << BB) + 1, np.int64)
     total = dropped = 0
     for p in range(PARTS):
@@ -109,7 +109,7 @@ def main():
             "part_starts": [int(offsets[p * PER]) for p in range(PARTS)], "dropped_common": dropped, "max_df": MAX_DF,
             "shards": [int(s) for s in shards], "built": time.strftime("%Y-%m-%d"),
             "url": None if oa or pmc else f"https://{a.lang}.wikipedia.org/wiki/{{title}}"}
-    meta.update({k: v for k, v in src.items() if k != "keep_staging"})
+    meta.update({k: v for k, v in srcj.items() if k != "keep_staging"})
     if keep_n > 1:
         meta["keep"] = keep_n  # only fingerprints with key % keep == 0 are stored
     json.dump(meta, open(f"{out}/meta.json", "w"), indent=1)
@@ -118,7 +118,7 @@ def main():
         for f in ("offsets.bin", "meta.json"):
             retry(api.upload_file, path_or_fileobj=f"{out}/{f}", path_in_repo=f"v2/{a.lang}/{f}", repo_id=REPO,
                             repo_type="dataset", commit_message=f"{a.lang} {f}")
-        if src.get("keep_staging"):  # mixed index: sources are added over time, every merge needs all shards
+        if srcj.get("keep_staging"):  # mixed index: sources are added over time, every merge needs all shards
             return
         retry(api.delete_folder, path_in_repo=f"staging/{a.lang}", repo_id=REPO, repo_type="dataset",
                           commit_message=f"{a.lang}: drop staging")

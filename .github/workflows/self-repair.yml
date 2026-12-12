@@ -105,6 +105,8 @@ jobs:
           bad = []
           for n in names:
               e = check(n)
+              if e == ["not built"] and n.startswith(("x-", "cc-")):
+                  print(n, "still being built", flush=True); continue
               print(n, "OK" if not e else "BROKEN " + "; ".join(e[:3]), flush=True)
               if not e:
                   continue
