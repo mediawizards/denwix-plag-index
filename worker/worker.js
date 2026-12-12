@@ -18,6 +18,8 @@ export default {
 		const path = new URL( req.url ).pathname;
 		const pm = 'GET' === req.method && path.match( /^\/pmc\/(PMC\d{1,9})$/ );
 		if ( pm ) return pmcText( pm[ 1 ], cors );
+		const em = 'GET' === req.method && path.match( /^\/epmc\/(PPR\d{1,9})$/ );
+		if ( em ) return epmcText( em[ 1 ], cors );
 		if ( 'POST' !== req.method ) return new Response( 'POST only', { status: 405, headers: cors } );
 		let body;
 		try { body = await req.json(); } catch ( e ) { return new Response( 'bad json', { status: 400, headers: cors } ); }
@@ -128,6 +130,25 @@ async function pmcText( id, cors ) {
 	const text = ( await r.text() ).slice( 0, 400000 );
 	const res = new Response( text, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=86400' } } );
 	await caches.default.put( S3 + id, res.clone() );
+	return withCors( res, cors );
+}
+// Europe PMC preprint full text (JATS XML from their REST API) -> plain body text, cached a day.
+const EPMC = 'https://www.ebi.ac.uk/europepmc/webservices/rest/';
+async function epmcText( id, cors ) {
+	const key = EPMC + id + '/fullTextXML';
+	const hit = await caches.default.match( key );
+	if ( hit ) return withCors( hit, cors );
+	const r = await fetch( key );
+	if ( ! r.ok ) return new Response( 'not found', { status: 404, headers: cors } );
+	let xml = await r.text();
+	const b = xml.indexOf( '<body' );
+	xml = b >= 0 ? xml.slice( b, xml.indexOf( '</body>', b ) + 7 ) : '';
+	const text = xml.replace( /<(xref|table-wrap|fig|disp-formula|inline-formula|ref-list)\b[^]*?<\/\1>/g, ' ' )
+		.replace( /<[^>]+>/g, ' ' ).replace( /&lt;/g, '<' ).replace( /&gt;/g, '>' ).replace( /&quot;/g, '"' ).replace( /&#x?[0-9a-f]+;/gi, ' ' ).replace( /&amp;/g, '&' )
+		.replace( /\s+/g, ' ' ).trim().slice( 0, 400000 );
+	if ( ! text ) return new Response( 'not found', { status: 404, headers: cors } );
+	const res = new Response( text, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=86400' } } );
+	await caches.default.put( key, res.clone() );
 	return withCors( res, cors );
 }
 function withCors( r, cors ) {

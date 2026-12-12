@@ -9,6 +9,10 @@ on:
         description: "0 = all; a small number makes a quick test index"
         required: true
         default: "0"
+      only:
+        description: "Comma list of shard numbers to (re)build; empty = all"
+        required: false
+        default: ""
 
 concurrency:
   group: index-epmc
@@ -33,6 +37,9 @@ jobs:
           if cap:
               files = files[:cap]
           inc = [{"shard": i, "file": f} for i, f in enumerate(files)]
+          only = {int(x) for x in "${{ inputs.only }}".split(",") if x.strip()}
+          if only:
+              inc = [x for x in inc if x["shard"] in only]
           print(inc)
           open(os.environ["GITHUB_OUTPUT"], "a").write("matrix=" + json.dumps({"include": inc}) + "\n")
           PY
@@ -43,6 +50,7 @@ jobs:
     timeout-minutes: 240
     strategy:
       fail-fast: false
+      max-parallel: 3
       matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
@@ -59,7 +67,7 @@ jobs:
 
   merge:
     needs: shard
-    if: ${{ !cancelled() }}
+    if: ${{ success() }}  # a half-built index is never published (merge drops the staging it read)
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:

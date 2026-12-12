@@ -31,7 +31,16 @@ UA = {"User-Agent": "denwix-plag-index-builder"}
 def articles(name):
     """Yield the XML of each <article> in the gzipped file, streaming."""
     req = urllib.request.Request(FTP + name, headers=UA)
-    with urllib.request.urlopen(req, timeout=120) as r:
+    for t in range(10):  # the EBI server refuses connections when several jobs start at once
+        try:
+            r = urllib.request.urlopen(req, timeout=120)
+            break
+        except Exception as e:
+            print("connect retry", t, e, flush=True)
+            time.sleep(30 * (t + 1))
+    else:
+        raise SystemExit("cannot reach " + FTP + name)
+    with r:
         z = zlib.decompressobj(31)
         buf = ""
         while True:
