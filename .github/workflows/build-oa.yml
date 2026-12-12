@@ -1,0 +1,77 @@
+name: Build OpenAlex abstracts index
+
+on:
+  workflow_dispatch:
+    inputs:
+      groups:
+        description: "Jobs the snapshot is split into (max 250)"
+        required: true
+        default: "200"
+      max_groups:
+        description: "0 = all; a small number makes a quick test index"
+        required: true
+        default: "0"
+
+concurrency:
+  group: index-openalex
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - id: plan
+        run: python plan_oa.py "${{ inputs.groups }}" "${{ inputs.max_groups }}"
+
+  shard:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q numpy regex orjson huggingface_hub pyarrow
+      - name: Fingerprint group ${{ matrix.shard }} (${{ matrix.gb }} GB)
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_HUB_DISABLE_PROGRESS_BARS: "1"
+        run: python build_oa.py "${{ matrix.shard }}" ${{ matrix.files }}
+
+  merge:
+    needs: shard
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        lang: [en, es, de, fr, it, ar]
+    steps:
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q numpy regex huggingface_hub
+      - name: Merge and publish oa-${{ matrix.lang }}
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_HUB_DISABLE_PROGRESS_BARS: "1"
+        run: python merge.py "oa-${{ matrix.lang }}"

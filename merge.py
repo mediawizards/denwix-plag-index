@@ -11,7 +11,7 @@ Final layout in the dataset repo (v2/<lang>/):
 import os, sys, json, glob, time, shutil, argparse
 import numpy as np
 from huggingface_hub import HfApi, snapshot_download
-from fp import K, W, BB
+from fp import K, W, BB, SPEC
 
 REPO = os.environ.get("INDEX_REPO", "mediawizards01/denwix-plag-index")
 PARTS, MAX_DF = 16, 50
@@ -82,11 +82,15 @@ def main():
     src = a.local or "stage"
     shards = sorted({os.path.basename(os.path.dirname(f)) for f in glob.glob(f"{src}/staging/{a.lang}/*/p00.bin")}) if a.local else \
         sorted({x.split("/")[2] for x in retry(api.list_repo_files, REPO, repo_type="dataset") if x.startswith(f"staging/{a.lang}/")})
-    meta = {"version": 2, "lang": a.lang, "source": f"wikipedia-{a.lang} 20231101", "k": K, "w": W, "bb": BB,
+    # oa-<lang> = OpenAlex abstracts (build_oa.py): each docs line is "title<TAB>url".
+    oa = a.lang.startswith("oa-")
+    meta = {"version": 2, "spec": SPEC, "lang": a.lang[3:] if oa else a.lang,
+            "kind": "oa" if oa else "wiki", "docs": "title\turl" if oa else "title",
+            "source": "openalex abstracts (CC0)" if oa else f"wikipedia-{a.lang} 20231101", "k": K, "w": W, "bb": BB,
             "parts": PARTS, "records": int(total),
             "part_starts": [int(offsets[p * PER]) for p in range(PARTS)], "dropped_common": dropped, "max_df": MAX_DF,
             "shards": [int(s) for s in shards], "built": time.strftime("%Y-%m-%d"),
-            "url": f"https://{a.lang}.wikipedia.org/wiki/{{title}}"}
+            "url": None if oa else f"https://{a.lang}.wikipedia.org/wiki/{{title}}"}
     json.dump(meta, open(f"{out}/meta.json", "w"), indent=1)
     print(meta, flush=True)
     if not a.no_upload:
