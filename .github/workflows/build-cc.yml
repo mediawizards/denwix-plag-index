@@ -1,0 +1,99 @@
+name: Build open-web index (Common Crawl)
+
+# Common Crawl WET files -> v2/cc-<lang> (en es de fr it ar). Fingerprints + "title<TAB>url" only, 1 in 4 kept.
+# Staging stays on Hugging Face: later runs with a new start add more of the crawl, then merge again.
+on:
+  workflow_dispatch:
+    inputs:
+      crawl:
+        description: "Crawl id"
+        required: true
+        default: "CC-MAIN-2026-47"
+      start:
+        description: "First WET file number"
+        required: true
+        default: "0"
+      files:
+        description: "How many WET files (~68 MB each)"
+        required: true
+        default: "1000"
+      per_job:
+        description: "WET files per job"
+        required: true
+        default: "25"
+      shard_base:
+        description: "First shard number (change when adding more of the crawl)"
+        required: true
+        default: "0"
+
+concurrency:
+  group: index-cc
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - run: pip install -q huggingface_hub
+      - id: plan
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from huggingface_hub import HfApi
+          start, files, per, base = ${{ inputs.start }}, ${{ inputs.files }}, ${{ inputs.per_job }}, ${{ inputs.shard_base }}
+          inc = [{"start": start + i * per, "count": min(per, files - i * per), "shard": base + i} for i in range((files + per - 1) // per)]
+          for lang in ("en", "es", "de", "fr", "it", "ar"):
+              src = {"kind": "web", "lang": lang, "docs": "title\turl", "keep": 4, "keep_staging": True, "url": None,
+                     "source": "Common Crawl ${{ inputs.crawl }} (fingerprints and links only)"}
+              open("s.json", "w").write(json.dumps(src))
+              HfApi().upload_file(path_or_fileobj="s.json", path_in_repo=f"v2/cc-{lang}/source.json",
+                                  repo_id="mediawizards01/denwix-plag-index", repo_type="dataset", commit_message=f"cc-{lang} source")
+          open(os.environ["GITHUB_OUTPUT"], "a").write("matrix=" + json.dumps({"include": inc}) + "\n")
+          print(len(inc), "jobs")
+          PY
+
+  shard:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q numpy pyarrow regex huggingface_hub
+      - name: WET ${{ matrix.start }} +${{ matrix.count }}
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_HUB_DISABLE_PROGRESS_BARS: "1"
+        run: python build_cc.py "${{ inputs.crawl }}" ${{ matrix.start }} ${{ matrix.count }} ${{ matrix.shard }}
+
+  merge:
+    needs: shard
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q numpy regex huggingface_hub
+      - name: Merge each language (one at a time, Hugging Face rate limit)
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_HUB_DISABLE_PROGRESS_BARS: "1"
+        run: for l in en es de fr it ar; do python merge.py "cc-$l" || echo "merge cc-$l failed"; rm -rf stage final; done
