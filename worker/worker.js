@@ -24,7 +24,11 @@ export default {
 		let body;
 		try { body = await req.json(); } catch ( e ) { return new Response( 'bad json', { status: 400, headers: cors } ); }
 		try {
-			if ( '/tr' === path ) return json( await translate( env, body ), cors );
+			if ( '/tr' === path ) {
+				const lim = await xlangAllowed( env, body );
+				if ( lim ) return json( { error: 'limit', limit: lim }, cors );
+				return json( await translate( env, body ), cors );
+			}
 			if ( '/ai' === path ) return json( await aiScore( env, body ), cors );
 			if ( path.startsWith( '/repo/' ) ) return json( await repo( env, path.slice( 6 ), body, req ), cors );
 			const texts = Array.isArray( body && body.texts ) ? body.texts.slice( 0, 64 ).map( ( t ) => String( t ).slice( 0, 2000 ) ) : [];
@@ -51,6 +55,36 @@ async function embed( env, texts ) {
 		const n = Math.hypot( ...v ) || 1;
 		return v.map( ( x ) => Math.round( 127 * x / n ) );
 	} );
+}
+
+/*
+ * Cross-language checks are for paid codes only, with a daily limit so the free Workers AI quota
+ * (shared with the paraphrase step) is never used up: XL_PER_CODE checks per code, XL_PER_DAY in all.
+ * One check = one random job id (several /tr calls); only its first call is counted.
+ * Returns '' when allowed, else 'you' or 'day'.
+ */
+const XL_PER_CODE = 5;
+const XL_PER_DAY = 40;
+async function xlangAllowed( env, body ) {
+	const code = String( body && body.code || '' ).trim();
+	const job = String( body && body.job || '' );
+	if ( code.length < 6 || ! /^[a-z0-9]{8,32}$/i.test( job ) ) return 'you';
+	const db = env.REPO;
+	if ( ! db ) return 'day';
+	await schema( db );
+	const day = new Date().toISOString().slice( 0, 10 );
+	const kj = 'xj:' + day + ':' + job;
+	const kc = 'xc:' + day + ':' + ( await sha256( 'denwix-xl|' + code.toUpperCase() ) ).slice( 0, 16 );
+	const ka = 'xa:' + day;
+	const q = await db.prepare( 'SELECT k, n FROM quota WHERE k IN (?, ?, ?)' ).bind( kj, kc, ka ).all();
+	const used = Object.fromEntries( q.results.map( ( r ) => [ r.k, r.n ] ) );
+	if ( used[ kj ] ) return '';
+	if ( ( used[ kc ] || 0 ) >= XL_PER_CODE ) return 'you';
+	if ( ( used[ ka ] || 0 ) >= XL_PER_DAY ) return 'day';
+	const up = 'INSERT INTO quota (k, n) VALUES (?, 1) ON CONFLICT(k) DO UPDATE SET n = n + 1';
+	await db.batch( [ db.prepare( up ).bind( kj ), db.prepare( up ).bind( kc ), db.prepare( up ).bind( ka ),
+		db.prepare( 'DELETE FROM quota WHERE k NOT LIKE ?' ).bind( '%:' + day + '%' ) ] );
+	return '';
 }
 
 async function translate( env, body ) {
@@ -197,7 +231,7 @@ async function repo( env, op, body, req ) {
 		}
 		st.push( db.prepare( 'INSERT INTO quota (k, n) VALUES (?, 1) ON CONFLICT(k) DO UPDATE SET n = n + 1' ).bind( who ) );
 		st.push( db.prepare( 'INSERT INTO quota (k, n) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET n = n + ?' ).bind( all, fps.length, fps.length ) );
-		st.push( db.prepare( "DELETE FROM quota WHERE k NOT LIKE ? AND k NOT LIKE ?" ).bind( 'ip:' + day + ':%', 'all:' + day ) );
+		st.push( db.prepare( 'DELETE FROM quota WHERE k NOT LIKE ?' ).bind( '%:' + day + '%' ) ); // only today's counts are kept
 		await db.batch( st );
 		return { id: doc.id, code };
 	}
