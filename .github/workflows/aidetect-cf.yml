@@ -2,7 +2,7 @@ name: AI-detection data (Workers AI, nightly)
 
 # Same pairs as aidetect-gen.yml, but the AI side comes from free Cloudflare Workers AI models
 # (Llama 3.1/3.2, Mistral Small 3.1, Qwen3, Gemma 3) through the dev worker's /gen.
-# Runs late in the UTC day with a hard cap (CF_MAX), so the shared 10k free neurons are not used up.
+# Runs right after the daily quota reset with a hard cap (CF_MAX), so the shared 10k free neurons are not used up.
 on:
   workflow_dispatch:
     inputs:
@@ -11,7 +11,7 @@ on:
         required: true
         default: "100"
   schedule:
-    - cron: "40 22 * * *"
+    - cron: "30 0 * * *"   # just after the UTC quota reset (5:30 am PKT)
 
 concurrency:
   group: aidetect-gen
