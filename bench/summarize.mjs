@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const HERE = dirname( fileURLToPath( import.meta.url ) );
 const KINDS = [ 'exact', 'hidden', 'look', 'swap', 'insert', 'delete' ];
 const LANGS = [ 'en', 'es', 'de', 'fr', 'it', 'ar' ];
-const runs = [ 'old', 'a', 'new' ].filter( ( n ) => existsSync( join( HERE, 'results-' + n + '.json' ) ) ).map( ( n ) => JSON.parse( readFileSync( join( HERE, 'results-' + n + '.json' ), 'utf8' ) ) );
+const runs = ( process.argv.length > 2 ? process.argv.slice( 2 ) : [ 'old', 'a', 'new' ] ).filter( ( n ) => existsSync( join( HERE, 'results-' + n + '.json' ) ) ).map( ( n ) => JSON.parse( readFileSync( join( HERE, 'results-' + n + '.json' ), 'utf8' ) ) );
 
 const pc = ( x ) => ( null === x || Number.isNaN( x ) ? '-' : ( 100 * x ).toFixed( 1 ) );
 const med = ( a ) => {

@@ -10,7 +10,8 @@ import { install, stats } from './cache-fetch.mjs';
 const HERE = dirname( fileURLToPath( import.meta.url ) );
 const FRESH = join( HERE, '..', '..', '..', 'denwix-fresh' );
 const ENGINES = {
-	new: join( FRESH, 'wordpress/wp-content/themes/denwix/assets/js/plag-core.js' ),
+	// ENGINE_DIR: a copy of the theme engine (bench/engine/, for GitHub Actions where the theme is not checked out)
+	new: process.env.ENGINE_DIR ? join( process.env.ENGINE_DIR, 'plag-core.js' ) : join( FRESH, 'wordpress/wp-content/themes/denwix/assets/js/plag-core.js' ),
 	old: join( FRESH, 'tools/scratch/plgA/orig/plag-core.js' ), // before Phase A
 	a: join( FRESH, 'tools/scratch/plgA/stage-419/assets/js/plag-core.js' ), // Phase A, live v3.124.419
 };
@@ -20,6 +21,8 @@ const offline = process.argv.includes( '--offline' );
 const PAR = Number( arg( 'par', 2 ) );
 const only = arg( 'lang', '' );
 const XL = process.argv.includes( '--xlang' );
+// --wiki=wn- : use the index v2/wn-<lang> as the Wikipedia index (e.g. a fresh dump before it replaces v2/<lang>)
+const WIKI = arg( 'wiki', '' );
 
 install( { offline } );
 globalThis.XL_DEBUG = process.env.XL_DEBUG;
@@ -68,7 +71,7 @@ async function worker() {
 		const t0 = performance.now();
 		let row;
 		try {
-			const r = await E.check( x.doc, { lang: x.lang, refs: true, xlang: XL, trUrl: process.env.TR_URL || 'https://denwix-plg-ai-dev.denwix.workers.dev/tr' } );
+			const r = await E.check( x.doc, { lang: x.lang, ...( WIKI ? { indexes: [ WIKI + x.lang, 'oa-' + x.lang, 'pmc', 'epmc' ] } : {} ), refs: true, repo: false, xlang: XL, trUrl: process.env.TR_URL || 'https://denwix-plg-ai-dev.denwix.workers.dev/tr' } );
 			row = { id: x.id, lang: x.lang, kind: x.kind, ms: Math.round( performance.now() - t0 ), cold: stats.miss > miss0, ...score( x, r ) };
 		} catch ( e ) {
 			row = { id: x.id, lang: x.lang, kind: x.kind, error: String( e.message || e ) };
@@ -81,5 +84,5 @@ await Promise.all( Array.from( { length: PAR }, worker ) );
 clearInterval( sampler );
 
 out.sort( ( a, b ) => a.id.localeCompare( b.id ) );
-writeFileSync( join( HERE, 'results-' + name + ( XL ? '-xl' : '' ) + ( 'cases.jsonl' === CASES ? '' : '-' + CASES.replace( /^cases-|\.jsonl$/g, '' ) ) + ( only ? '-' + only : '' ) + '.json' ), JSON.stringify( { engine: name, peakRssMB: Math.round( peak / 1048576 ), fetch: stats, rows: out }, null, 1 ) );
+writeFileSync( join( HERE, 'results-' + name + ( WIKI ? '-' + WIKI.replace( /-$/, '' ) : '' ) + ( XL ? '-xl' : '' ) + ( 'cases.jsonl' === CASES ? '' : '-' + CASES.replace( /^cases-|\.jsonl$/g, '' ) ) + ( only ? '-' + only : '' ) + '.json' ), JSON.stringify( { engine: name + ( WIKI ? ' (' + WIKI + ')' : '' ), peakRssMB: Math.round( peak / 1048576 ), fetch: stats, rows: out }, null, 1 ) );
 console.log( 'done', name, out.length, 'errors', out.filter( ( r ) => r.error ).length, 'peak RSS MB', Math.round( peak / 1048576 ), 'fetch', JSON.stringify( stats ) );

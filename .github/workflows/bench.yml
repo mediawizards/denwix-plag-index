@@ -1,0 +1,54 @@
+name: Plagiarism benchmark
+
+# Runs bench/run.mjs on the GitHub runner (nothing on the owner's PC) with the engine copy in bench/engine/.
+# Compare the live Wikipedia index with a fresh one: wiki = "wn-" uses v2/wn-<lang>.
+on:
+  workflow_dispatch:
+    inputs:
+      cases:
+        description: "cases file"
+        required: true
+        default: "cases.jsonl"
+      wiki:
+        description: "Wikipedia index prefix to test (empty = live v2/<lang>; wn- = fresh dump)"
+        required: false
+        default: ""
+      compare:
+        description: "Also run the live index for a side-by-side table"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Fresh index
+        if: ${{ inputs.wiki != '' }}
+        env:
+          ENGINE_DIR: ${{ github.workspace }}/bench/engine
+        run: cd bench && node run.mjs new --cases=${{ inputs.cases }} --wiki=${{ inputs.wiki }} --par=3
+      - name: Live index
+        if: ${{ inputs.wiki == '' || inputs.compare }}
+        env:
+          ENGINE_DIR: ${{ github.workspace }}/bench/engine
+        run: cd bench && node run.mjs new --cases=${{ inputs.cases }} --par=3
+      - name: Report
+        run: |
+          cd bench
+          W="${{ inputs.wiki }}"; C="${{ inputs.cases }}"; S=$( [ "$C" = cases.jsonl ] && echo "" || echo "-$(echo $C | sed 's/^cases-//;s/\.jsonl$//')" )
+          node summarize.mjs "new$S" ${W:+new-${W%-}$S} || true
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bench-results
+          path: |
+            bench/results-*.json
+            bench/report.md
