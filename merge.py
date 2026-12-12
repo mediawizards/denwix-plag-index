@@ -82,15 +82,21 @@ def main():
     src = a.local or "stage"
     shards = sorted({os.path.basename(os.path.dirname(f)) for f in glob.glob(f"{src}/staging/{a.lang}/*/p00.bin")}) if a.local else \
         sorted({x.split("/")[2] for x in retry(api.list_repo_files, REPO, repo_type="dataset") if x.startswith(f"staging/{a.lang}/")})
-    # oa-<lang> = OpenAlex abstracts (build_oa.py): each docs line is "title<TAB>url".
+    # oa-<lang> = OpenAlex abstracts (build_oa.py), pmc = PMC full-text articles (build_pmc.py):
+    # each docs line is "title<TAB>url".
     oa = a.lang.startswith("oa-")
-    meta = {"version": 2, "spec": SPEC, "lang": a.lang[3:] if oa else a.lang,
-            "kind": "oa" if oa else "wiki", "docs": "title\turl" if oa else "title",
-            "source": "openalex abstracts (CC0)" if oa else f"wikipedia-{a.lang} 20231101", "k": K, "w": W, "bb": BB,
+    pmc = a.lang == "pmc"
+    meta = {"version": 2, "spec": SPEC, "lang": a.lang[3:] if oa else ("any" if pmc else a.lang),
+            "kind": "oa" if oa else ("pmc" if pmc else "wiki"),
+            "docs": "title	url" if oa or pmc else "title",
+            "source": "openalex abstracts (CC0)" if oa else ("PubMed Central OA, commercial licences (NLM)" if pmc
+                      else f"wikipedia-{a.lang} 20231101"), "k": K, "w": W, "bb": BB,
             "parts": PARTS, "records": int(total),
             "part_starts": [int(offsets[p * PER]) for p in range(PARTS)], "dropped_common": dropped, "max_df": MAX_DF,
             "shards": [int(s) for s in shards], "built": time.strftime("%Y-%m-%d"),
-            "url": None if oa else f"https://{a.lang}.wikipedia.org/wiki/{{title}}"}
+            "url": None if oa or pmc else f"https://{a.lang}.wikipedia.org/wiki/{{title}}"}
+    if pmc:
+        meta["keep"] = 4  # only fingerprints with key % keep == 0 are stored (build_pmc.KEEP)
     json.dump(meta, open(f"{out}/meta.json", "w"), indent=1)
     print(meta, flush=True)
     if not a.no_upload:
