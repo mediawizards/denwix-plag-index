@@ -1,7 +1,8 @@
 """Build the AI-detection training set: paired human / AI texts on the same topics.
 
 human: Wikipedia article sections (revision from before 2022-06, so no LLM text), 6 languages.
-ai:    Gemini (free tier) writing on the same title in several styles, plus Gemini rewriting
+ai:    Gemini (free tier), or with GEN=cf the free Cloudflare Workers AI models (Llama, Mistral, Qwen, Gemma)
+       through the dev worker's /gen (CF_MAX texts per run, so the shared 10k-neuron daily quota stays free), writing on the same title in several styles, plus Gemini rewriting
        the human section in its own words (the hardest case: AI paraphrase of a human text).
 out:   data.jsonl  {"lang","title","label":0|1,"kind","text"}   (appends; resumable)
 usage: python gen.py PER_LANG
@@ -13,7 +14,16 @@ NAMES = {"en": "English", "es": "Spanish", "de": "German", "fr": "French", "it":
 STYLES = ["a short encyclopedic overview", "a blog post", "a student essay paragraph", "a news-style explainer",
           "an informal forum answer", "a section of a school report"]
 MODELS = ["gemini-3.1-flash-lite", "gemini-3-flash-preview", "gemini-flash-latest"]
-KEY = os.environ.get("GEMINI_KEY") or open(os.path.expanduser("~/.secrets/gemini.key")).read().strip()
+GEN = os.environ.get("GEN", "gemini")
+CF_MODELS = ["@cf/meta/llama-3.1-8b-instruct-fast", "@cf/meta/llama-3.2-3b-instruct", "@cf/mistralai/mistral-small-3.1-24b-instruct",
+             "@cf/qwen/qwen3-30b-a3b-fp8", "@cf/google/gemma-3-12b-it"]
+CF_URL = os.environ.get("CF_GEN_URL", "https://denwix-plg-ai-dev.denwix.workers.dev/gen")
+CF_MAX = int(os.environ.get("CF_MAX", "100"))  # ~25 neurons each -> ~2.5k of the 10k free neurons
+if GEN == "cf":
+    MODELS = CF_MODELS
+    KEY = os.environ.get("GEN_KEY") or open(os.path.expanduser("~/.secrets/denwix-gen.key")).read().strip()
+else:
+    KEY = os.environ.get("GEMINI_KEY") or open(os.path.expanduser("~/.secrets/gemini.key")).read().strip()
 STOP = time.time() + float(os.environ.get("MAX_SECONDS", "1e12"))  # GitHub job time budget
 UA = {"User-Agent": "DenwixAIDetectData/1.0 (research; low volume)"}
 OUT = os.environ.get("OUT", "data.jsonl")
@@ -76,6 +86,21 @@ def gemini(prompt, model):
         return None
 
 
+def cf(prompt, model):
+    body = json.dumps({"key": KEY, "model": model, "prompt": prompt, "temperature": random.choice([0.4, 0.7, 1.0])}).encode()
+    try:
+        req = urllib.request.Request(CF_URL, body, {"Content-Type": "application/json", **UA})
+        with urllib.request.urlopen(req, timeout=180) as r:
+            return json.load(r).get("text") or None
+    except urllib.error.HTTPError as e:
+        if e.code == 503:  # daily free quota spent (or model busy): stop for today
+            raise SystemExit("quota")
+        print("cf error", e.code, e.read()[:200], flush=True)
+    except Exception as e:
+        print("cf error", e, flush=True)
+    return None
+
+
 def main():
     per = int(sys.argv[1])
     have = {}
@@ -84,12 +109,15 @@ def main():
             o = json.loads(l)
             have[o["lang"]] = have.get(o["lang"], 0) + (o["label"] == 0)
     f = open(OUT, "a", encoding="utf-8")
+    made = 0
     for i in range(per):
         for lang in LANGS:
             if time.time() > STOP:
                 return
             if have.get(lang, 0) > i:
                 continue
+            if GEN == "cf" and CF_MAX <= made:
+                return
             title, human = wiki_human(lang)
             n = len(human.split())
             model = MODELS[i % len(MODELS)]
@@ -99,7 +127,14 @@ def main():
             else:
                 kind = random.choice(STYLES)
                 prompt = f"Write {kind} in {NAMES[lang]} about \"{title}\", about {n} words, as plain paragraphs with no headings or lists. Output only the text."
-            ai = gemini(prompt, model)
+            if GEN == "cf":
+                if CF_MAX <= made:
+                    return
+                made += 1
+                model = CF_MODELS[(i + LANGS.index(lang)) % len(CF_MODELS)]
+                ai = cf(prompt, model)
+            else:
+                ai = gemini(prompt, model)
             if not ai or len(ai.split()) < 60:
                 continue
             ai = " ".join(re.sub(r"[#*_`]+", "", ai).split())

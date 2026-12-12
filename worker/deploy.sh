@@ -6,6 +6,9 @@ cd "$(dirname "$0")"
 # Student repository: D1 database id (created once with create-d1.sh); without it the /repo/ endpoints answer "repository off".
 D1=$(cat ~/.secrets/denwix-repo-d1.id 2>/dev/null)
 B='{"type":"ai","name":"AI"}'
+# Training-data generator key (/gen); dev worker only, never needed on the live one.
+GK=$(cat ~/.secrets/denwix-gen.key 2>/dev/null)
+[ -n "$GK" ] && [ "$NAME" != denwix-plg-ai ] && B="$B"',{"type":"secret_text","name":"GEN_KEY","text":"'"$GK"'"}'
 [ -n "$D1" ] && B="$B"',{"type":"d1","name":"REPO","id":"'"$D1"'"}'
 curl -s -X PUT -H "Authorization: Bearer $T" "https://api.cloudflare.com/client/v4/accounts/$A/workers/scripts/$NAME" \
   -F 'metadata={"main_module":"worker.js","compatibility_date":"2026-11-01","bindings":['"$B"']};type=application/json' \

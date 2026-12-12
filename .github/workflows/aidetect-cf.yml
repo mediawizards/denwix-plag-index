@@ -1,0 +1,68 @@
+name: AI-detection data (Workers AI, nightly)
+
+# Same pairs as aidetect-gen.yml, but the AI side comes from free Cloudflare Workers AI models
+# (Llama 3.1/3.2, Mistral Small 3.1, Qwen3, Gemma 3) through the dev worker's /gen.
+# Runs late in the UTC day with a hard cap (CF_MAX), so the shared 10k free neurons are not used up.
+on:
+  workflow_dispatch:
+    inputs:
+      cf_max:
+        description: "Max AI texts this run (~25 neurons each)"
+        required: true
+        default: "100"
+  schedule:
+    - cron: "40 22 * * *"
+
+concurrency:
+  group: aidetect-gen
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  gen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q numpy huggingface_hub
+      - name: Resume from Hugging Face
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          cd aidetect
+          python - <<'PY'
+          from huggingface_hub import hf_hub_download
+          import shutil
+          try:
+              shutil.copy(hf_hub_download("mediawizards01/denwix-plag-index", "aidetect/data-cf.jsonl", repo_type="dataset"), "data-cf.jsonl"); print("resumed")
+          except Exception as e:
+              print("fresh start", e)
+          PY
+      - name: Generate
+        env:
+          GEN: cf
+          GEN_KEY: ${{ secrets.GEN_KEY }}
+          CF_MAX: ${{ inputs.cf_max || '100' }}
+          OUT: data-cf.jsonl
+          MAX_SECONDS: "6000"
+        run: cd aidetect && python gen.py 600 || true
+      - name: Save to Hugging Face
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          cd aidetect
+          wc -l data-cf.jsonl || exit 0
+          python - <<'PY'
+          from huggingface_hub import HfApi
+          HfApi().upload_file(path_or_fileobj="data-cf.jsonl", path_in_repo="aidetect/data-cf.jsonl",
+                              repo_id="mediawizards01/denwix-plag-index", repo_type="dataset", commit_message="aidetect data cf")
+          PY
+      - name: Train and publish model.json
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: cd aidetect && python train.py | tee report.txt && cat report.txt >> "$GITHUB_STEP_SUMMARY"

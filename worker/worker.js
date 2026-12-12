@@ -3,6 +3,8 @@
 // POST /             {"texts": [...]} (max 64 texts, 2000 chars each) -> {"dims": n, "vectors": [[...]]} (int8, scaled by 127).
 // POST /tr           {"texts": [...] (max 16, 600 chars), "src": "es", "tgts": ["en","de"]} -> {"out": {"en": [...], "de": [...]}}
 //                    m2m100 translation for the cross-language lookup. 503 {"quota":true} when the daily free quota is spent.
+// POST /gen          {"key","model","prompt"} -> {"text"}   training data only (aidetect/gen.py), needs the GEN_KEY secret.
+//                    Free Workers AI text models; the caller keeps a small nightly cap so the shared daily quota stays free.
 // POST /ai           {"text": "..."} -> {"p": 0..1, "ai": bool, "t": threshold, "chunks": [{"i","e","p"}]}
 //                    AI-writing score: bge-m3 vectors of ~200-word chunks x logistic model (aidetect/model.json on Hugging Face).
 const ORIGINS = [ 'https://denwix.com', 'http://127.0.0.1:9090' ];
@@ -30,6 +32,7 @@ export default {
 				return json( await translate( env, body ), cors );
 			}
 			if ( '/ai' === path ) return json( await aiScore( env, body ), cors );
+			if ( '/gen' === path ) return json( await gen( env, body ), cors );
 			if ( path.startsWith( '/repo/' ) ) return json( await repo( env, path.slice( 6 ), body, req ), cors );
 			const texts = Array.isArray( body && body.texts ) ? body.texts.slice( 0, 64 ).map( ( t ) => String( t ).slice( 0, 2000 ) ) : [];
 			if ( ! texts.length ) return new Response( 'no texts', { status: 400, headers: cors } );
@@ -105,6 +108,18 @@ async function translate( env, body ) {
 		} ) );
 	} ) );
 	return { src, groups, out };
+}
+
+const GEN_MODELS = [ '@cf/meta/llama-3.1-8b-instruct-fast', '@cf/meta/llama-3.2-3b-instruct', '@cf/mistralai/mistral-small-3.1-24b-instruct', '@cf/qwen/qwen3-30b-a3b-fp8', '@cf/google/gemma-3-12b-it' ];
+async function gen( env, body ) {
+	if ( ! env.GEN_KEY || String( body && body.key || '' ) !== env.GEN_KEY ) throw new Error( 'forbidden' );
+	const m = String( body.model || '' );
+	if ( ! GEN_MODELS.includes( m ) ) throw new Error( 'model not allowed' );
+	const prompt = String( body.prompt || '' ).slice( 0, 6000 );
+	const r = await env.AI.run( m, { messages: [ { role: 'user', content: prompt } ], max_tokens: 900, temperature: Math.min( 1.2, Math.max( 0.2, Number( body.temperature ) || 0.7 ) ) } );
+	let text = String( r && ( r.response ?? r.choices?.[ 0 ]?.message?.content ) || '' );
+	text = text.replace( /<think>[\s\S]*?<\/think>/g, '' ).trim();
+	return { text, usage: r && r.usage };
 }
 
 async function model() {
