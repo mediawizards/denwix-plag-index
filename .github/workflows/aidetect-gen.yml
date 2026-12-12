@@ -1,0 +1,69 @@
+name: AI-detection training data
+
+# Paired human (Wikipedia before 2022-06) / AI (Gemini free tier) texts, 6 languages.
+# Each job resumes its own file from Hugging Face (aidetect/data-<group>.jsonl) and saves it back.
+on:
+  workflow_dispatch:
+    inputs:
+      per_lang:
+        description: "Target pairs per language"
+        required: true
+        default: "150"
+
+concurrency:
+  group: aidetect-gen
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  gen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { group: "1", langs: "en,es" }
+          - { group: "2", langs: "de,fr" }
+          - { group: "3", langs: "it,ar" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q huggingface_hub
+      - name: Resume from Hugging Face
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          cd aidetect
+          python - <<'PY'
+          from huggingface_hub import hf_hub_download
+          import shutil
+          try:
+              p = hf_hub_download("mediawizards01/denwix-plag-index", "aidetect/data-${{ matrix.group }}.jsonl", repo_type="dataset")
+              shutil.copy(p, "data-${{ matrix.group }}.jsonl"); print("resumed")
+          except Exception as e:
+              print("fresh start", e)
+          PY
+      - name: Generate (${{ matrix.langs }})
+        env:
+          GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
+          LANGS: ${{ matrix.langs }}
+          OUT: data-${{ matrix.group }}.jsonl
+          MAX_SECONDS: "19000"
+        run: cd aidetect && python gen.py "${{ inputs.per_lang }}" || true
+      - name: Save to Hugging Face
+        if: always()
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          cd aidetect
+          wc -l data-${{ matrix.group }}.jsonl || exit 0
+          python - <<'PY'
+          from huggingface_hub import HfApi
+          HfApi().upload_file(path_or_fileobj="data-${{ matrix.group }}.jsonl", path_in_repo="aidetect/data-${{ matrix.group }}.jsonl",
+                              repo_id="mediawizards01/denwix-plag-index", repo_type="dataset", commit_message="aidetect data ${{ matrix.group }}")
+          PY
