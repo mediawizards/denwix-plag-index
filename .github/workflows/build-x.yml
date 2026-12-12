@@ -1,0 +1,117 @@
+name: Build mixed open-sources index (x-<lang>)
+
+# v2/x-<lang>: Wikisource + Wikibooks + Wikinews (fresh Wikimedia dumps, CC BY-SA / CC BY), Project Gutenberg
+# (public domain) and, for English, 41 text-heavy Stack Exchange sites (CC BY-SA). Docs = "title<TAB>url",
+# 1 fingerprint in 4 kept. Staging stays on Hugging Face, so a source can be added later and merged again.
+on:
+  workflow_dispatch:
+    inputs:
+      lang:
+        description: "en, es, de, fr, it, ar"
+        required: true
+      sources:
+        description: "comma list: wikisource,wikibooks,wikinews,gutenberg,se (se = English only)"
+        required: true
+        default: "wikisource,wikibooks,wikinews,gutenberg,se"
+      max_per_source:
+        description: "0 = all; small number = quick test"
+        required: true
+        default: "0"
+
+concurrency:
+  group: index-x-${{ inputs.lang }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q huggingface_hub
+      - id: plan
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          LANG_: ${{ inputs.lang }}
+          SOURCES: ${{ inputs.sources }}
+          CAP: ${{ inputs.max_per_source }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, urllib.request
+          from huggingface_hub import HfApi
+          lang, cap = os.environ["LANG_"], int(os.environ["CAP"])
+          name = f"x-{lang}"
+          get = lambda u: urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "DenwixPlagIndex/1.0"}), timeout=120).read().decode()
+          B = "https://dumps.wikimedia.org/other/cirrus_search_index/"
+          date = sorted(re.findall(r'href="(\d{8})/"', get(B)))[-1]
+          jobs = []
+          off = {"wikisource": 0, "wikibooks": 40, "wikinews": 50, "gutenberg": 100, "se": 300}
+          for src in os.environ["SOURCES"].split(","):
+              src = src.strip(); items = []
+              if src in ("wikisource", "wikibooks", "wikinews"):
+                  d = f"{B}{date}/index_name%3D{lang}{src}_content/"
+                  try:
+                      files = sorted(set(re.findall(r'href="([^"]+\.json\.bz2)"', get(d))))
+                  except Exception as e:
+                      print(src, "none", e); files = []
+                  items = [f"build_cirrus.py {name} {i} {d}{f} --offset {off[src]} --tab {lang}.{src}.org --keep 4" for i, f in enumerate(files)]
+              elif src == "gutenberg":
+                  files = sorted(f for f in HfApi().list_repo_files("manu/project_gutenberg", repo_type="dataset") if f.startswith(f"data/{lang}-") and f.endswith(".parquet"))
+                  items = [f"build_more.py gutenberg {name} {off[src] + i} {f}" for i, f in enumerate(files)]
+              elif src == "se" and lang == "en":
+                  sites = "academia english history philosophy politics worldbuilding scifi literature law economics skeptics travel cooking parenting workplace interpersonal money biology physics chemistry astronomy linguistics christianity judaism hinduism islam buddhism hermeneutics ell movies music gardening diy pets outdoors sports health cs datascience stats ux".split()
+                  items = [f"build_more.py se {name} {off[src] + i} {s}.stackexchange.com" for i, s in enumerate(sites)]
+              jobs += items[:cap] if cap else items
+          if not jobs:
+              raise SystemExit("nothing to build")
+          src = {"kind": "mixed", "lang": lang, "docs": "title\turl", "keep": 4, "keep_staging": True, "url": None,
+                 "source": f"Wikisource/Wikibooks/Wikinews cirrussearch {date} (CC BY-SA, CC BY), Project Gutenberg (public domain), Stack Exchange 2026-09-30 (CC BY-SA)"}
+          open("source.json", "w").write(json.dumps(src))
+          HfApi().upload_file(path_or_fileobj="source.json", path_in_repo=f"v2/{name}/source.json",
+                              repo_id="mediawizards01/denwix-plag-index", repo_type="dataset", commit_message=f"{name} source")
+          print(len(jobs), "jobs")
+          open(os.environ["GITHUB_OUTPUT"], "a").write("matrix=" + json.dumps({"cmd": jobs}) + "\n")
+          PY
+
+  shard:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q numpy pyarrow regex huggingface_hub
+      - name: Build
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_HUB_DISABLE_PROGRESS_BARS: "1"
+        run: python ${{ matrix.cmd }}
+
+  merge:
+    needs: shard
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q numpy regex huggingface_hub
+      - name: Merge and publish
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_HUB_DISABLE_PROGRESS_BARS: "1"
+        run: python merge.py "x-${{ inputs.lang }}"
