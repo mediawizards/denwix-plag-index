@@ -32,6 +32,9 @@ def retry(fn, *a, **k):
             print("HF busy, retry in", 60 * (i + 1), "s:", str(e)[:120], flush=True)
             time.sleep(60 * (i + 1))
 
+PMC_KEEP = 8
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("lang"); ap.add_argument("--local"); ap.add_argument("--no-upload", action="store_true")
@@ -49,7 +52,10 @@ def main():
             d = snapshot_download(REPO, repo_type="dataset", local_dir="stage",
                                   allow_patterns=[f"staging/{a.lang}/*/p{p:02d}.bin"])
             files = sorted(glob.glob(f"stage/staging/{a.lang}/*/p{p:02d}.bin"))
-        rec = np.concatenate([np.fromfile(f, REC) for f in files]) if files else np.empty(0, REC)
+        # pmc: shards keep 1 fingerprint in 4; the merged index keeps 1 in PMC_KEEP so it fits a runner's memory
+        # and uint32 offsets. The filter runs per file, before the part is put together.
+        thin = (lambda r: r[((r["fp"] >> np.uint64(BB)) & np.uint64(0xFFFFFFFF)) % np.uint64(PMC_KEEP) == 0]) if a.lang == "pmc" else (lambda r: r)
+        rec = np.concatenate([thin(np.fromfile(f, REC)) for f in files]) if files else np.empty(0, REC)
         bucket = rec["fp"] & np.uint64((1 << BB) - 1)
         key = (rec["fp"] >> np.uint64(BB)) & np.uint64(0xFFFFFFFF)
         sk = (bucket << np.uint64(32)) | key
@@ -96,7 +102,7 @@ def main():
             "shards": [int(s) for s in shards], "built": time.strftime("%Y-%m-%d"),
             "url": None if oa or pmc else f"https://{a.lang}.wikipedia.org/wiki/{{title}}"}
     if pmc:
-        meta["keep"] = 4  # only fingerprints with key % keep == 0 are stored (build_pmc.KEEP)
+        meta["keep"] = PMC_KEEP  # only fingerprints with key % keep == 0 are stored
     json.dump(meta, open(f"{out}/meta.json", "w"), indent=1)
     print(meta, flush=True)
     if not a.no_upload:
