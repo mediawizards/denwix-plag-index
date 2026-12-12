@@ -1,0 +1,75 @@
+name: Build Europe PMC preprints index
+
+# Europe PMC preprint full texts (commercial licences only) -> v2/epmc on Hugging Face.
+# One job per file of ftp.ebi.ac.uk/pub/databases/pmc/preprints/, then one merge.
+on:
+  workflow_dispatch:
+    inputs:
+      max_files:
+        description: "0 = all; a small number makes a quick test index"
+        required: true
+        default: "0"
+
+concurrency:
+  group: index-epmc
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - id: plan
+        run: |
+          python3 - <<'PY'
+          import json, os, re, urllib.request
+          html = urllib.request.urlopen("https://ftp.ebi.ac.uk/pub/databases/pmc/preprints/", timeout=60).read().decode()
+          files = sorted(set(re.findall(r'href="(PPR\d+_PPR\d+\.xml\.gz)"', html)), key=lambda f: int(re.match(r"PPR(\d+)", f).group(1)))
+          cap = int("${{ inputs.max_files }}" or 0)
+          if cap:
+              files = files[:cap]
+          inc = [{"shard": i, "file": f} for i, f in enumerate(files)]
+          print(inc)
+          open(os.environ["GITHUB_OUTPUT"], "a").write("matrix=" + json.dumps({"include": inc}) + "\n")
+          PY
+
+  shard:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q numpy regex huggingface_hub pyarrow
+      - name: Fingerprint ${{ matrix.file }}
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_HUB_DISABLE_PROGRESS_BARS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: python build_epmc.py "${{ matrix.shard }}" "${{ matrix.file }}"
+
+  merge:
+    needs: shard
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q numpy regex huggingface_hub pyarrow
+      - name: Merge and publish epmc
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_HUB_DISABLE_PROGRESS_BARS: "1"
+        run: python merge.py epmc

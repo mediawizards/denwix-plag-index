@@ -35,7 +35,7 @@ jobs:
         run: |
           bad=""
           base=https://huggingface.co/datasets/mediawizards01/denwix-plag-index/resolve/main/v2
-          for n in en es de fr it ar oa-en oa-es oa-de oa-fr oa-it oa-ar pmc; do
+          for n in en es de fr it ar oa-en oa-es oa-de oa-fr oa-it oa-ar pmc epmc; do
             c=$(curl -s -o /dev/null -w "%{http_code}" -L --retry 3 "$base/$n/meta.json")
             [ "$c" = "200" ] || bad="$bad index:$n($c)"
           done

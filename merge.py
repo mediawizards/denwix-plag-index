@@ -54,7 +54,7 @@ def main():
             files = sorted(glob.glob(f"stage/staging/{a.lang}/*/p{p:02d}.bin"))
         # pmc: shards keep 1 fingerprint in 4; the merged index keeps 1 in PMC_KEEP so it fits a runner's memory
         # and uint32 offsets. The filter runs per file, before the part is put together.
-        thin = (lambda r: r[((r["fp"] >> np.uint64(BB)) & np.uint64(0xFFFFFFFF)) % np.uint64(PMC_KEEP) == 0]) if a.lang == "pmc" else (lambda r: r)
+        thin = (lambda r: r[((r["fp"] >> np.uint64(BB)) & np.uint64(0xFFFFFFFF)) % np.uint64(PMC_KEEP) == 0]) if a.lang in ("pmc", "epmc") else (lambda r: r)
         rec = np.concatenate([thin(np.fromfile(f, REC)) for f in files]) if files else np.empty(0, REC)
         bucket = rec["fp"] & np.uint64((1 << BB) - 1)
         key = (rec["fp"] >> np.uint64(BB)) & np.uint64(0xFFFFFFFF)
@@ -91,11 +91,11 @@ def main():
     # oa-<lang> = OpenAlex abstracts (build_oa.py), pmc = PMC full-text articles (build_pmc.py):
     # each docs line is "title<TAB>url".
     oa = a.lang.startswith("oa-")
-    pmc = a.lang == "pmc"
+    pmc = a.lang in ("pmc", "epmc")
     meta = {"version": 2, "spec": SPEC, "lang": a.lang[3:] if oa else ("any" if pmc else a.lang),
-            "kind": "oa" if oa else ("pmc" if pmc else "wiki"),
+            "kind": "oa" if oa else (a.lang if pmc else "wiki"),
             "docs": "title	url" if oa or pmc else "title",
-            "source": "openalex abstracts (CC0)" if oa else ("PubMed Central OA, commercial licences (NLM)" if pmc
+            "source": "openalex abstracts (CC0)" if oa else (("Europe PMC preprints full text, commercial licences (EMBL-EBI)" if a.lang == "epmc" else "PubMed Central OA, commercial licences (NLM)") if pmc
                       else f"wikipedia-{a.lang} 20231101"), "k": K, "w": W, "bb": BB,
             "parts": PARTS, "records": int(total),
             "part_starts": [int(offsets[p * PER]) for p in range(PARTS)], "dropped_common": dropped, "max_df": MAX_DF,
