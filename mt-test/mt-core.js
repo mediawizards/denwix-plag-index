@@ -40,7 +40,8 @@ export function readSpm( buf ) {
 		} else if ( 1 === wt ) {
 			at += 8;
 		} else if ( 2 === wt ) {
-			at += varint();
+			const n = varint(); // read first: `at += varint()` would add to the old `at`
+			at += n;
 		} else if ( 5 === wt ) {
 			at += 4;
 		} else {
@@ -56,7 +57,8 @@ export function readSpm( buf ) {
 			continue;
 		}
 
-		const end = at + varint();
+		const len = varint();
+		const end = at + len;
 		let piece = '', score = 0, type = 1;
 
 		while ( at < end ) {

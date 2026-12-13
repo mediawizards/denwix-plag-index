@@ -23,6 +23,7 @@ jobs:
     defaults:
       run:
         working-directory: mt-test
+        shell: bash -eo pipefail {0}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
