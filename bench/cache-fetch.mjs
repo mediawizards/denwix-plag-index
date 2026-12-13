@@ -65,7 +65,9 @@ export function install( { offline = false } = {} ) {
 
 		let r;
 		for ( let tries = 0; ; tries++ ) {
-			r = await real( url, { ...opts, headers: { ...( opts.headers || {} ), 'User-Agent': UA } } );
+			// Hugging Face limits anonymous clients per IP; a CI runner is one IP, so it signs in (HF_TOKEN).
+			const auth = process.env.HF_TOKEN && url.includes( 'huggingface.co' ) ? { Authorization: 'Bearer ' + process.env.HF_TOKEN } : {};
+			r = await real( url, { ...opts, headers: { ...( opts.headers || {} ), 'User-Agent': UA, ...auth } } );
 			if ( ( 429 === r.status || r.status >= 500 ) && tries < 8 ) {
 				stats.r429++;
 				await sleep( 5000 * ( tries + 1 ) );

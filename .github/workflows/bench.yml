@@ -34,11 +34,13 @@ jobs:
         if: ${{ inputs.wiki != '' }}
         env:
           ENGINE_DIR: ${{ github.workspace }}/bench/engine
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: cd bench && node run.mjs new --cases=${{ inputs.cases }} --wiki=${{ inputs.wiki }} --par=3
       - name: Live index
         if: ${{ inputs.wiki == '' || inputs.compare }}
         env:
           ENGINE_DIR: ${{ github.workspace }}/bench/engine
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: cd bench && node run.mjs new --cases=${{ inputs.cases }} --par=3
       - name: Report
         run: |
