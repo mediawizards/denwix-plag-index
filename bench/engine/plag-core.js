@@ -947,6 +947,7 @@ export function repoDelete( code, opts = {} ) {
 
 export const TR_URL = AI_URL + 'tr';
 const XL_SENT = 12; // sentences translated per check (the free translation quota is per day)
+const XL_FREE_MAX = 200; // most sentences translated on the visitor's device (about 4,000 words, ~40 s)
 const XL_SAMPLE = 40; // index lookups per language for the translated text
 const XL_MIN = 0.4; // share of a translated sentence the source must match to mark the user's sentence
 const XL_FIND = 6; // exact words that make a lead worth growing (the final bar is the normal one)
@@ -989,7 +990,8 @@ function openSentences( p, found ) {
 
 async function xlang( p, found, lang, opts, signal ) {
 	const open = openSentences( p, found );
-	const first = evenly( open.map( ( _, i ) => i ), XL_SENT );
+	// On the visitor's device there is no quota: every open sentence is translated (up to XL_FREE_MAX).
+	const first = opts.xlang ? evenly( open.map( ( _, i ) => i ), XL_SENT ) : open.map( ( _, i ) => i ).slice( 0, XL_FREE_MAX );
 
 	if ( ! first.length ) {
 		return [];
