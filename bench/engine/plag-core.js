@@ -1140,10 +1140,22 @@ async function xlang( p, found, lang, opts, signal ) {
 			srcs = await look( L, units, XL_FIND, true );
 		}
 
-		// Final say with the normal bar (as many exact words as a same-language match needs).
+		// Final say with the normal bar (as many exact words as a same-language match needs), on the
+		// sentences around the leads only: in the whole translated text a copied passage gets too few
+		// lookups and its source is marked too thinly to pass.
 		if ( srcs.length ) {
+			const keep = new Set();
+
+			srcs.forEach( ( x ) => x.hit.forEach( ( i ) => {
+				for ( let j = i - XL_NEAR; j <= i + XL_NEAR; j++ ) {
+					keep.add( j );
+				}
+			} ) );
+
+			const focus = units.filter( ( u ) => u.idx.some( ( i ) => keep.has( i ) ) );
+
 			// One translated sentence alone can match by chance (stock phrases): a copy spans 2+ sentences.
-			srcs = ( await look( L, units, opts.minHits || SENSITIVITY.normal, false ) ).filter( ( x ) => x.hit.size >= XL_SENTS_MIN );
+			srcs = ( await look( L, focus, opts.minHits || SENSITIVITY.normal, false ) ).filter( ( x ) => x.hit.size >= XL_SENTS_MIN );
 		}
 
 		return srcs.map( ( { s, hit } ) => {
