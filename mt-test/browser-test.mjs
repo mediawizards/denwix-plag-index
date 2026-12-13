@@ -18,7 +18,7 @@ window.run = async ( pair, texts ) => {
 	const get = async ( f ) => new Uint8Array( await ( await fetch( '/models/' + pair + '/' + f ) ).arrayBuffer() );
 	const t0 = performance.now();
 	const files = { encoder: await get( 'onnx/encoder_model_quantized.onnx' ), decoder: await get( 'onnx/decoder_model_merged_quantized.onnx' ),
-		tokenizer: await ( await fetch( '/models/' + pair + '/tokenizer.json' ) ).json(), config: await ( await fetch( '/models/' + pair + '/config.json' ) ).json() };
+		tokenizer: await ( await fetch( '/models/' + pair + '/tokenizer.json' ) ).json(), config: await ( await fetch( '/models/' + pair + '/config.json' ) ).json(), spm: await get( 'source.spm' ) };
 	const tr = await makeTranslator( ort, files );
 	const t1 = performance.now();
 	const out = await tr.translate( texts );

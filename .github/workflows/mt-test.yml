@@ -39,7 +39,7 @@ jobs:
           import shutil, os
           pairs = ["es-en", "de-en", "fr-en", "it-en", "ar-en", "en-es", "en-de", "en-fr", "en-it", "en-ar"]
           for p in pairs:
-              for f in ["onnx/encoder_model_quantized.onnx", "onnx/decoder_model_merged_quantized.onnx", "tokenizer.json", "config.json"]:
+              for f in ["onnx/encoder_model_quantized.onnx", "onnx/decoder_model_merged_quantized.onnx", "tokenizer.json", "config.json", "source.spm"]:
                   path = hf_hub_download(f"Xenova/opus-mt-{p}", f)
                   os.makedirs(os.path.dirname(f"models/{p}/{f}"), exist_ok=True)
                   shutil.copy(path, f"models/{p}/{f}")

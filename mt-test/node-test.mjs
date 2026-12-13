@@ -14,11 +14,12 @@ for ( const pair of MT_PAIRS ) {
 	const d = `${ dir }/${ pair }/`;
 	const tokenizer = JSON.parse( readFileSync( d + 'tokenizer.json', 'utf8' ) );
 	const config = JSON.parse( readFileSync( d + 'config.json', 'utf8' ) );
-	const tk = makeTokenizer( tokenizer );
+	const spm = readFileSync( d + 'source.spm' );
+	const tk = makeTokenizer( tokenizer, spm );
 	const texts = S[ pair.split( '-' )[ 0 ] ];
 	const idsOk = texts.map( ( t, i ) => JSON.stringify( tk.encode( t ) ) === JSON.stringify( ref[ pair ].ids[ i ] ) );
 	const t0 = Date.now();
-	const tr = await makeTranslator( ort, { encoder: readFileSync( d + 'onnx/encoder_model_quantized.onnx' ), decoder: readFileSync( d + 'onnx/decoder_model_merged_quantized.onnx' ), tokenizer, config }, { session: { executionProviders: [ 'cpu' ] } } );
+	const tr = await makeTranslator( ort, { encoder: readFileSync( d + 'onnx/encoder_model_quantized.onnx' ), decoder: readFileSync( d + 'onnx/decoder_model_merged_quantized.onnx' ), tokenizer, config, spm }, { session: { executionProviders: [ 'cpu' ] } } );
 	const t1 = Date.now();
 	const out = await tr.translate( texts );
 	const t2 = Date.now();

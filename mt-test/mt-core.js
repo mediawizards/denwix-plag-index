@@ -11,21 +11,114 @@
 
 const SP = '▁';
 
-/** SentencePiece Unigram tokenizer from a Hugging Face tokenizer.json. */
-export function makeTokenizer( tj ) {
+/**
+ * The pieces of a SentencePiece model file (source.spm, protobuf ModelProto): [ [ piece, score, type ] ].
+ * Field 1 of the model = one piece: 1 piece (string), 2 score (float), 3 type (1 normal, 2 unknown, 3 control,
+ * 4 user defined, 5 byte, 6 unused).
+ */
+export function readSpm( buf ) {
+	const b = buf instanceof Uint8Array ? buf : new Uint8Array( buf );
+	const dv = new DataView( b.buffer, b.byteOffset, b.byteLength );
+	const td = new TextDecoder();
+	const out = [];
+	let at = 0;
+
+	const varint = () => {
+		let x = 0, m = 1, c;
+
+		do {
+			c = b[ at++ ];
+			x += ( c & 127 ) * m;
+			m *= 128;
+		} while ( c & 128 );
+
+		return x;
+	};
+	const skip = ( wt ) => {
+		if ( 0 === wt ) {
+			varint();
+		} else if ( 1 === wt ) {
+			at += 8;
+		} else if ( 2 === wt ) {
+			at += varint();
+		} else if ( 5 === wt ) {
+			at += 4;
+		} else {
+			throw new Error( 'spm' );
+		}
+	};
+
+	while ( at < b.length ) {
+		const key = varint();
+
+		if ( 10 !== key ) { // not field 1, length-delimited
+			skip( key & 7 );
+			continue;
+		}
+
+		const end = at + varint();
+		let piece = '', score = 0, type = 1;
+
+		while ( at < end ) {
+			const k = varint();
+
+			if ( 10 === k ) {
+				const n = varint();
+				piece = td.decode( b.subarray( at, at + n ) );
+				at += n;
+			} else if ( 21 === k ) {
+				score = dv.getFloat32( at, true );
+				at += 4;
+			} else if ( 24 === k ) {
+				type = varint();
+			} else {
+				skip( k & 7 );
+			}
+		}
+
+		out.push( [ piece, score, type ] );
+	}
+
+	return out;
+}
+
+/**
+ * SentencePiece Unigram tokenizer. Ids come from the model's tokenizer.json (Marian's vocab); the
+ * segmentation follows the source language's own source.spm when it is given (as transformers'
+ * MarianTokenizer does: its pieces and scores, then a vocab lookup, <unk> when the vocab lacks one).
+ */
+export function makeTokenizer( tj, spm ) {
 	const vocab = tj.model.vocab; // [ [ piece, score ], ... ], index = token id
+	const ids = new Map();
+
+	vocab.forEach( ( [ p ], id ) => {
+		if ( ! ids.has( p ) ) {
+			ids.set( p, id );
+		}
+	} );
+
+	const unkId = ids.has( '<unk>' ) ? ids.get( '<unk>' ) : 1;
 	const pieces = new Map();
 	let maxLen = 1;
 	let minScore = 0;
-
-	vocab.forEach( ( [ p, s ], id ) => {
+	const add = ( p, sc, id ) => {
 		if ( ! pieces.has( p ) ) {
-			pieces.set( p, { id, s } );
+			pieces.set( p, { id, s: sc } );
 		}
 
 		maxLen = Math.max( maxLen, [ ...p ].length );
-		minScore = Math.min( minScore, s );
-	} );
+		minScore = Math.min( minScore, sc );
+	};
+
+	if ( spm ) {
+		readSpm( spm ).forEach( ( [ p, sc, type ] ) => {
+			if ( 1 === type || 4 === type ) {
+				add( p, sc, ids.has( p ) ? ids.get( p ) : unkId );
+			}
+		} );
+	} else {
+		vocab.forEach( ( [ p, sc ], id ) => add( p, sc, id ) );
+	}
 
 	const special = new Map( ( tj.added_tokens || [] ).map( ( t ) => [ t.content, t.id ] ) );
 	const eos = special.has( '</s>' ) ? special.get( '</s>' ) : 0;
@@ -53,7 +146,7 @@ export function makeTokenizer( tj ) {
 				piece += ch[ j ];
 				const hit = pieces.get( piece );
 
-				if ( hit && hit.id !== pad && hit.id !== eos && hit.id !== unk ) {
+				if ( hit && hit.id !== pad && hit.id !== eos && ( spm || hit.id !== unk ) ) {
 					any = any || j === i;
 					const sc = best[ i ] + hit.s;
 
@@ -109,7 +202,7 @@ export async function makeTranslator( ort, files, opts = {} ) {
 	const so = { executionProviders: [ 'wasm' ], graphOptimizationLevel: 'all', ...( opts.session || {} ) };
 	const enc = await ort.InferenceSession.create( files.encoder, so );
 	const dec = await ort.InferenceSession.create( files.decoder, so );
-	const tk = makeTokenizer( files.tokenizer );
+	const tk = makeTokenizer( files.tokenizer, files.spm );
 	const cfg = files.config;
 	const start = cfg.decoder_start_token_id ?? tk.pad;
 	const eos = cfg.eos_token_id ?? tk.eos;
@@ -204,7 +297,7 @@ export async function makeTranslator( ort, files, opts = {} ) {
 
 	return {
 		tokenizer: tk,
-		async translate( texts ) {
+		async translate( texts, onBatch ) {
 			const res = [];
 
 			// Similar lengths together waste less padding.
@@ -216,7 +309,7 @@ export async function makeTranslator( ort, files, opts = {} ) {
 				part.forEach( ( i, j ) => {
 					res[ i ] = got[ j ];
 				} );
-				opts.onBatch?.( Math.min( order.length, k + BATCH ), order.length );
+				( onBatch || opts.onBatch )?.( Math.min( order.length, k + BATCH ), order.length );
 			}
 
 			return res;
@@ -225,6 +318,6 @@ export async function makeTranslator( ort, files, opts = {} ) {
 }
 
 /** Model files for a pair on Hugging Face (Xenova's ONNX ports of Helsinki-NLP Opus-MT). */
-export const MT_FILES = [ 'onnx/encoder_model_quantized.onnx', 'onnx/decoder_model_merged_quantized.onnx', 'tokenizer.json', 'config.json' ];
+export const MT_FILES = [ 'onnx/encoder_model_quantized.onnx', 'onnx/decoder_model_merged_quantized.onnx', 'tokenizer.json', 'config.json', 'source.spm' ];
 export const MT_PAIRS = [ 'es-en', 'de-en', 'fr-en', 'it-en', 'ar-en', 'en-es', 'en-de', 'en-fr', 'en-it', 'en-ar' ];
 export const mtRepo = ( pair ) => 'Xenova/opus-mt-' + pair;
