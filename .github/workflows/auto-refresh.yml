@@ -5,7 +5,9 @@ name: Auto refresh (all indexes + AI data)
 #               (published over the live v2/<lang> only when repo variable AUTO_PROMOTE = true)
 #   day 14-19 : x-<lang> (Wikisource, Wikibooks, Wikinews; + Gutenberg and Stack Exchange in Jan/Apr/Jul/Oct)
 #   day 21    : 1000 new WET files of the newest Common Crawl -> cc-<lang> (rolling 6-month window of shards)
+#   day 23    : last month's CC-NEWS (60 WARC files) -> also cc-<lang> (news shards, rolling 6 months)
 #   day 25    : benchmark, results in the run summary
+#   day 27    : arXiv records new or changed last month -> arxiv / arxiv-x
 #   day 1     : status.json commit (keeps scheduled workflows alive: GitHub stops them after 60 quiet days)
 # AI-detection data has its own schedules (aidetect-gen.yml every 6 h, aidetect-cf.yml nightly); failed runs
 # are retried by self-repair.yml. Manual run: pick a job and it starts now.
@@ -15,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       job:
-        description: "Start now: auto | wiki-<lang> | promote-<lang> | x-<lang> | cc | bench | clean"
+        description: "Start now: auto | wiki-<lang> | promote-<lang> | x-<lang> | cc | news | arxiv | arxiv-full | bench | clean"
         required: true
         default: "auto"
       clean_paths:
@@ -63,19 +65,26 @@ jobs:
               crawl = json.load(urllib.request.urlopen("https://index.commoncrawl.org/collinfo.json", timeout=60))[0]["id"]
               m = d.year * 12 + d.month
               run("build-cc.yml", crawl=crawl, start=str((m * 1000) % 80000), files="1000", per_job="25", shard_base=str((m % 6) * 40))
+          def news(): run("build-ccnews.yml", month="", files="60", per_job="3")
+          def arxiv(mode="month"): run("build-arxiv.yml", mode=mode, max_pages="0")
           if job == "auto":
               wday = {2: "en", 4: "es", 6: "de", 8: "fr", 10: "it", 12: "ar"}
               xday = {14: "en", 15: "es", 16: "de", 17: "fr", 18: "it", 19: "ar"}
               if d.day in wday: wiki(wday[d.day])
               if d.day in xday: x(xday[d.day])
               if d.day == 21: cc()
+              if d.day == 23: news()
               if d.day == 25: run("bench.yml", cases="cases.jsonl", wiki="", compare="false")
+              if d.day == 27: arxiv()
           elif job.startswith("wiki-"): wiki(job[5:])
           elif job.startswith("promote-"):  # publish an already built wn-<lang> (verify + size checks inside promote.py)
               l = job[8:]
               subprocess.run(["python", "promote.py", f"wn-{l}", l], check=True)
           elif job.startswith("x-"): x(job[2:])
           elif job == "cc": cc()
+          elif job == "news": news()
+          elif job == "arxiv": arxiv()
+          elif job == "arxiv-full": arxiv("full")
           elif job == "bench": run("bench.yml", cases="cases.jsonl", wiki="", compare="false")
           elif job == "clean":
               from huggingface_hub import HfApi

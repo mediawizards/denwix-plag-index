@@ -23,6 +23,8 @@ on:
       - "Build index from a Wikimedia CirrusSearch dump"
       - "Build mixed open-sources index (x-<lang>)"
       - "Build open-web index (Common Crawl)"
+      - "Build news index (Common Crawl CC-NEWS)"
+      - "Build arXiv abstracts index"
       - "Auto refresh (all indexes + AI data)"
       - "AI-detection training data"
       - "AI-detection data (Workers AI, nightly)"
@@ -101,11 +103,11 @@ jobs:
           langs = ["en", "es", "de", "fr", "it", "ar"]
           names = langs + [f"oa-{l}" for l in langs] + ["pmc", "epmc"]
           tree = {f.path.split("/")[1] for f in HfApi().list_repo_tree("mediawizards01/denwix-plag-index", path_in_repo="v2", repo_type="dataset")}
-          names += [n for n in sorted(tree) if n.startswith(("x-", "cc-"))]  # optional indexes, once built
+          names += [n for n in sorted(tree) if n.startswith(("x-", "cc-")) or n in ("arxiv", "arxiv-x")]  # optional indexes, once built
           bad = []
           for n in names:
               e = check(n)
-              if e == ["not built"] and n.startswith(("x-", "cc-")):
+              if e == ["not built"] and (n.startswith(("x-", "cc-")) or n.startswith("arxiv")):
                   print(n, "still being built", flush=True); continue
               print(n, "OK" if not e else "BROKEN " + "; ".join(e[:3]), flush=True)
               if not e:
@@ -114,6 +116,8 @@ jobs:
                   src = "xb-" + n[2:]
               elif n.startswith("cc-"):
                   src = "ccb-" + n[3:]
+              elif n.startswith("arxiv"):
+                  src = "ab-" + n
               else:
                   src = f"wn-{n}" if n in langs and os.environ.get("AUTO_PROMOTE") == "true" else None
               if src and src in tree and not check(src) and subprocess.run(["python", "promote.py", src, n, "--force"]).returncode == 0:
@@ -123,6 +127,8 @@ jobs:
                   subprocess.run(["gh", "workflow", "run", "auto-refresh.yml", "-f", f"job={job}"])
               if n == "pmc":
                   subprocess.run(["gh", "workflow", "run", "merge-pmc.yml"])
+              if n.startswith("arxiv"):  # staging is kept: merge again from it
+                  subprocess.run(["gh", "workflow", "run", "build-arxiv.yml", "-f", "mode=merge"])
               bad.append(f"index:{n}")
           open(os.environ["GITHUB_OUTPUT"], "a").write("bad=" + " ".join(bad) + "\n")
           PY

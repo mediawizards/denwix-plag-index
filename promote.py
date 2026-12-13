@@ -18,7 +18,7 @@ def meta(api, name):
 
 
 STATUS_KEYS = ("version", "updated", "source", "records", "documents", "kind", "lang", "built")
-BUILD_AREAS = ("wn-", "xb-", "ccb-", "test")
+BUILD_AREAS = ("wn-", "xb-", "ccb-", "ab-", "test")
 
 
 def sync_status():

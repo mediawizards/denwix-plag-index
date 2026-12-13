@@ -634,12 +634,21 @@ function fillDense( mark, at, p ) {
  * onProgress( fraction, stage ) where stage is 'index', 'sources' or 'web'.
  */
 /**
+ * The indexes a check reads: Wikipedia, research abstracts (OpenAlex; arXiv: 'arxiv' holds the English
+ * abstracts, 'arxiv-x' the few in our other languages), PMC and Europe PMC full text, the smaller open
+ * sources (x-) and the open web + news (cc-). An index that is not built yet is skipped.
+ */
+function defaultIndexes( lang ) {
+	return [ lang, 'oa-' + lang, 'en' === lang ? 'arxiv' : 'arxiv-x', 'pmc', 'epmc', 'x-' + lang, 'cc-' + lang ];
+}
+
+/**
  * When the indexes this language uses were last updated (v2/status.json, written by promote.py on every
  * automatic update; older indexes fall back to their meta.json build date).
  * Returns { date: 'YYYY-MM-DD', list: [ { name, date, version, docs } ] } or null.
  */
 export async function dataStatus( lang, signal ) {
-	const names = [ lang, 'oa-' + lang, 'pmc', 'epmc', 'x-' + lang, 'cc-' + lang ];
+	const names = defaultIndexes( lang );
 	let st = null;
 
 	try {
@@ -688,11 +697,11 @@ export async function check( text, opts = {}, onProgress = () => {}, signal = un
 	// Wikipedia, plus the research abstracts (OpenAlex) where that index is built.
 	// x-<lang>: one index for the smaller open sources (Wikisource, Wikibooks, Wikinews, Gutenberg, Stack Exchange);
 	// cc-<lang>: the open web (Common Crawl). An index that is not built yet is skipped.
-	const names = ( opts.indexes || [ lang, 'oa-' + lang, 'pmc', 'epmc', 'x-' + lang, 'cc-' + lang ] );
+	const names = ( opts.indexes || defaultIndexes( lang ) );
 	const metaList = await Promise.all( names.map( ( n ) => indexMeta( n, signal ) ) );
 	// 'oa' marks the indexes whose docs are "title<TAB>url": OpenAlex abstracts and PMC full-text journals.
 	const ixs = names.map( ( name, i ) => ( { name, m: metaList[ i ], oa: name.startsWith( 'oa-' ) || 'pmc' === name || 'epmc' === name || /\t/.test( ( metaList[ i ] || {} ).docs || '' ),
-		kind: 'pmc' === name || 'epmc' === name ? name : ( name.startsWith( 'oa-' ) ? 'oa' : 'site' ) } ) ).filter( ( x ) => x.m );
+		kind: 'pmc' === name || 'epmc' === name ? name : ( name.startsWith( 'oa-' ) || 'oa' === ( metaList[ i ] || {} ).kind ? 'oa' : 'site' ) } ) ).filter( ( x ) => x.m );
 
 	if ( ! ixs.length && ! webJob ) {
 		const err = new Error( 'no index' );

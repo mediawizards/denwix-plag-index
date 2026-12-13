@@ -1,0 +1,103 @@
+name: Build news index (Common Crawl CC-NEWS)
+
+# CC-NEWS WARC files of one month -> the open-web build areas v2/ccb-<lang>, published with the Common Crawl
+# pages as v2/cc-<lang> (one index for the open web, nothing new in the engine). Fingerprints + "title<TAB>url"
+# only, 1 in 4 kept. News shards are 240..359: 20 per month, rolling over 6 months (Common Crawl pages use 0..239).
+on:
+  workflow_dispatch:
+    inputs:
+      month:
+        description: "YYYY/MM (empty = last month)"
+        required: false
+        default: ""
+      files:
+        description: "How many WARC files (~1 GB each); spread evenly over the month"
+        required: true
+        default: "60"
+      per_job:
+        description: "WARC files per job (at most 20 jobs)"
+        required: true
+        default: "3"
+
+concurrency:
+  group: index-cc
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      month: ${{ steps.plan.outputs.month }}
+    steps:
+      - id: plan
+        env:
+          MONTH: ${{ inputs.month }}
+          FILES: ${{ inputs.files }}
+          PER: ${{ inputs.per_job }}
+        run: |
+          python3 - <<'PY'
+          import datetime, gzip, json, os, urllib.request
+          d = datetime.date.today()
+          last = d.replace(day=1) - datetime.timedelta(days=1)
+          month = os.environ["MONTH"] or f"{last.year}/{last.month:02d}"
+          y, m = map(int, month.split("/"))
+          req = urllib.request.Request(f"https://data.commoncrawl.org/crawl-data/CC-NEWS/{month}/warc.paths.gz",
+                                       headers={"User-Agent": "DenwixPlagIndex/1.0"})
+          n = len(gzip.decompress(urllib.request.urlopen(req, timeout=120).read()).split())
+          files, per = min(int(os.environ["FILES"]), n), int(os.environ["PER"])
+          jobs = (files + per - 1) // per
+          assert jobs <= 20, "at most 20 jobs (20 news shards per month)"
+          step = max(1, n // files)  # spread over the month: every step-th file
+          base = 240 + ((y * 12 + m) % 6) * 20
+          inc = []
+          for j in range(jobs):
+              inc.append({"start": j * per * step, "count": per, "step": step, "shard": base + j})
+          print(n, "files in", month, "->", jobs, "jobs, shards", base, "..", base + jobs - 1)
+          o = open(os.environ["GITHUB_OUTPUT"], "a")
+          o.write("matrix=" + json.dumps({"include": inc}) + "\n"); o.write(f"month={month}\n")
+          PY
+
+  shard:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q numpy pyarrow regex huggingface_hub
+      - name: CC-NEWS ${{ needs.plan.outputs.month }} shard ${{ matrix.shard }}
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_HUB_DISABLE_PROGRESS_BARS: "1"
+        run: python build_ccnews.py "${{ needs.plan.outputs.month }}" ${{ matrix.start }} ${{ matrix.count }} ${{ matrix.shard }} --step ${{ matrix.step }}
+
+  merge:
+    needs: shard
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q numpy regex huggingface_hub
+      - name: Merge each language (one at a time, Hugging Face rate limit)
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          HF_HUB_DISABLE_PROGRESS_BARS: "1"
+        run: for l in en es de fr it ar; do python merge.py "ccb-$l" && python promote.py "ccb-$l" "cc-$l" || echo "cc-$l failed"; rm -rf stage final; done
