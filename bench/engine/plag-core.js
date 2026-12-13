@@ -837,9 +837,10 @@ export async function check( text, opts = {}, onProgress = () => {}, signal = un
 	// Copied from another language: the unmatched sentences are translated into the other five
 	// languages (m2m100 on Denwix's worker) and looked up in those Wikipedia indexes.
 	// Paid codes only (opts.xlang = the code); the worker keeps a daily limit per code and in all.
+	// Free: opts.mt translates on the visitor's own device into one language (opts.mtTo), no quota.
 	let xlangLimit = '';
 
-	if ( opts.xlang ) {
+	if ( opts.xlang || ( opts.mt && opts.mtTo && opts.mtTo !== lang ) ) {
 		onProgress( 0.93, 'sources' );
 		const xs = await xlang( p, kept, lang, { ...opts, onLimit: ( l ) => {
 			xlangLimit = l;
@@ -1004,6 +1005,18 @@ async function xlang( p, found, lang, opts, signal ) {
 			return null;
 		}
 
+		// On this device (Opus-MT in a worker): one sentence per unit, nothing sent anywhere.
+		if ( ! opts.xlang && opts.mt ) {
+			const res = {};
+
+			for ( const L of tgts ) {
+				const out = await opts.mt( idx.map( ( i ) => open[ i ].t ), lang, L, signal );
+				res[ L ] = idx.map( ( i, k ) => ( { idx: [ i ], t: String( out[ k ] || '' ) } ) ).filter( ( u ) => u.t );
+			}
+
+			return res;
+		}
+
 		const body = JSON.stringify( { texts: idx.map( ( i ) => open[ i ].t.slice( 0, 600 ) ), src: lang, tgts, code: String( opts.xlang ), job } );
 		const ask = () => fetch( opts.trUrl || TR_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal, body } );
 		let r = await ask();
@@ -1078,7 +1091,7 @@ async function xlang( p, found, lang, opts, signal ) {
 		} ).filter( ( x ) => x.hit.size );
 	};
 
-	const tgts = LANGS.filter( ( l ) => l !== lang );
+	const tgts = opts.xlang ? LANGS.filter( ( l ) => l !== lang ) : [ opts.mtTo ];
 	const t1 = await tr( first, tgts );
 
 	if ( ! t1 ) {
@@ -1561,6 +1574,120 @@ function pdfWorkerUrl( base ) {
 	}
 
 	return pdfPolicy.createScriptURL( href );
+}
+
+/* ------------------------------------------------- on-device translation */
+
+/*
+ * Free translated-copy check: Opus-MT (Helsinki-NLP, Apache-2.0) runs in a worker on the visitor's
+ * device (assets/plgmt/mt-worker.js), so the text is never sent anywhere and no quota is spent.
+ * Each language pair is a ~100 MB download the first time, then kept by the browser.
+ */
+const MT_WORKER = '/assets/plgmt/mt-worker.js';
+export const MT_MB = { 'es-en': 107, 'de-en': 100, 'fr-en': 101, 'it-en': 121, 'ar-en': 105, 'en-es': 107, 'en-de': 100, 'en-fr': 101, 'en-it': 121, 'en-ar': 104 };
+let mtPolicy;
+
+function mtWorkerUrl( base, wasm ) {
+	const href = new URL( base + 'mt-worker.js?v=1&w=' + encodeURIComponent( wasm || '' ), location.href ).href;
+
+	if ( ! self.trustedTypes ) {
+		return href;
+	}
+
+	if ( undefined === mtPolicy ) {
+		try {
+			mtPolicy = self.trustedTypes.createPolicy( 'dnx-mt', {
+				createScriptURL: ( raw ) => {
+					const u = new URL( raw, location.href );
+
+					if ( u.origin === location.origin && u.pathname.endsWith( MT_WORKER ) ) {
+						return u.href;
+					}
+
+					throw new TypeError( 'Blocked worker URL' );
+				},
+			} );
+		} catch ( e ) {
+			mtPolicy = null;
+		}
+	}
+
+	if ( ! mtPolicy ) {
+		throw new Error( 'policy' );
+	}
+
+	return mtPolicy.createScriptURL( href );
+}
+
+/**
+ * A translator for opts.mt: ( texts, src, tgt, signal ) -> Promise<string[]>.
+ * base = assets/plgmt/ URL, wasm = base of the runtime's .wasm. onProgress( { step, got, of } ).
+ * Only to or from English (Opus-MT pairs); anything else returns the texts untranslated.
+ */
+export function mtTranslator( base, wasm, onProgress ) {
+	let worker = null;
+	let seq = 0;
+	const wait = new Map();
+
+	const start = () => {
+		worker = new Worker( mtWorkerUrl( base, wasm ), { type: 'module' } );
+		worker.onmessage = ( e ) => {
+			const m = e.data || {};
+			const w = wait.get( m.id );
+
+			if ( ! w ) {
+				return;
+			}
+
+			if ( m.step ) {
+				onProgress?.( m );
+				return;
+			}
+
+			wait.delete( m.id );
+			return m.error ? w.no( new Error( m.error ) ) : w.ok( m.out );
+		};
+		worker.onerror = () => {
+			wait.forEach( ( w ) => w.no( new Error( 'worker' ) ) );
+			wait.clear();
+			worker = null;
+		};
+	};
+
+	const fn = ( texts, src, tgt, signal ) => {
+		const pair = src + '-' + tgt;
+
+		if ( ! MT_MB[ pair ] ) {
+			return Promise.reject( new Error( 'pair' ) );
+		}
+
+		if ( ! worker ) {
+			start();
+		}
+
+		return new Promise( ( ok, no ) => {
+			const id = ++seq;
+			wait.set( id, { ok, no } );
+			worker.postMessage( { id, pair, texts } );
+			signal?.addEventListener( 'abort', () => {
+				// Stopping a check stops the translation too; the next one starts a fresh worker.
+				if ( wait.delete( id ) ) {
+					worker?.terminate();
+					worker = null;
+					wait.forEach( ( w ) => w.no( new DOMException( 'Stopped', 'AbortError' ) ) );
+					wait.clear();
+					no( new DOMException( 'Stopped', 'AbortError' ) );
+				}
+			}, { once: true } );
+		} );
+	};
+
+	fn.close = () => {
+		worker?.terminate();
+		worker = null;
+	};
+
+	return fn;
 }
 
 /** Plain text of a PDF, page by page, read in a worker inside this tab. */

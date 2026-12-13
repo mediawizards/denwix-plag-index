@@ -61,7 +61,13 @@ jobs:
         run: |
           npx playwright install --with-deps chromium >/dev/null
           node browser-test.mjs models ${{ inputs.browser_pairs }} | tee browser.txt
+      - name: Theme worker in Chromium (download, cache, translate)
+        if: ${{ !cancelled() }}
+        run: node worker-test.mjs | tee worker.txt
+      - name: Free translated-copy check, real engine + index
+        if: ${{ !cancelled() }}
+        run: node xl-free.mjs models | tee xl.txt
       - name: Summary
         if: ${{ !cancelled() }}
         run: |
-          { echo "## Node (correctness)"; grep "^|" node.txt; echo; echo "## Browser (speed)"; grep "^|" browser.txt; } >> "$GITHUB_STEP_SUMMARY" || true
+          { echo "## Node (correctness)"; grep "^|" node.txt; echo; echo "## Browser (speed)"; grep "^|" browser.txt; echo; echo "## Worker"; grep -E "WORKER|first|cached" worker.txt; echo; echo "## Free translated-copy check"; grep -E "^Found|^\|" xl.txt; } >> "$GITHUB_STEP_SUMMARY" || true
