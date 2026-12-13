@@ -1,0 +1,67 @@
+name: On-device translation test (Opus-MT)
+
+# Checks the plagiarism checker's in-browser translator (mt-test/mt-core.js, a copy of the theme's
+# tools/plg-mt/src/mt-core.js) without touching anyone's PC:
+#   1. reference translations + token ids from Hugging Face transformers (MarianMT, greedy)
+#   2. our core under onnxruntime-node: same token ids? same text?
+#   3. our core in Chromium with onnxruntime-web wasm (1 thread): how long a free check takes
+on:
+  workflow_dispatch:
+    inputs:
+      browser_pairs:
+        description: "pairs to time in the browser"
+        required: true
+        default: "de-en en-es ar-en"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: mt-test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Model files (Xenova ONNX ports)
+        run: |
+          pip install -q huggingface_hub
+          python - <<'PY'
+          from huggingface_hub import hf_hub_download
+          import shutil, os
+          pairs = ["es-en", "de-en", "fr-en", "it-en", "ar-en", "en-es", "en-de", "en-fr", "en-it", "en-ar"]
+          for p in pairs:
+              for f in ["onnx/encoder_model_quantized.onnx", "onnx/decoder_model_merged_quantized.onnx", "tokenizer.json", "config.json"]:
+                  path = hf_hub_download(f"Xenova/opus-mt-{p}", f)
+                  os.makedirs(os.path.dirname(f"models/{p}/{f}"), exist_ok=True)
+                  shutil.copy(path, f"models/{p}/{f}")
+          print("ok")
+          PY
+          du -sh models/*
+      - name: Reference (transformers)
+        run: |
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q transformers sentencepiece sacremoses
+          python ref.py ref.json
+      - name: Our core, onnxruntime-node
+        run: |
+          npm init -y >/dev/null
+          npm install -q onnxruntime-node onnxruntime-web@1.31.1 playwright
+          node node-test.mjs models ref.json | tee node.txt
+      - name: Our core, Chromium wasm
+        if: ${{ !cancelled() }}
+        run: |
+          npx playwright install --with-deps chromium >/dev/null
+          node browser-test.mjs models ${{ inputs.browser_pairs }} | tee browser.txt
+      - name: Summary
+        if: ${{ !cancelled() }}
+        run: |
+          { echo "## Node (correctness)"; grep "^|" node.txt; echo; echo "## Browser (speed)"; grep "^|" browser.txt; } >> "$GITHUB_STEP_SUMMARY" || true
