@@ -6,6 +6,9 @@ import { readFileSync } from 'node:fs';
 import * as ort from 'onnxruntime-node';
 import { makeTranslator } from './mt-core.js';
 import * as core from '../bench/engine/plag-core.js';
+import { install, stats } from '../bench/cache-fetch.mjs';
+
+install(); // HF_TOKEN sign-in, retries on 429, Wikipedia 1 request/1.3 s, disk cache
 
 const dir = process.argv[ 2 ];
 const rd = ( f ) => readFileSync( f, 'utf8' ).trim().split( '\n' ).map( JSON.parse );
@@ -57,5 +60,6 @@ for ( const c of [ ...pos, ...neg ] ) {
 	rows.push( line );
 }
 
+console.log( 'fetch stats', JSON.stringify( stats ) );
 console.log( `\nFound ${ tp } of ${ pos.length } translated copies; ${ fp } of ${ neg.length } clean texts got a false hit. ${ sentences } sentences translated in ${ ( mtMs / 1000 ).toFixed( 1 ) } s (node CPU, 1 thread).` );
 console.log( '\n| case | text -> looked in | expected | found (xlang) | result | sentences translated | time |\n|---|---|---|---|---|---|---|\n' + rows.join( '\n' ) );

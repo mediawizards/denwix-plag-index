@@ -75,9 +75,13 @@ jobs:
         run: node xl-diag.mjs models | tee diag.txt
       - name: Debug one case
         if: ${{ !cancelled() && inputs.only == 'dbg' }}
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: node xl-dbg.mjs models en2de-0 && node xl-dbg.mjs models fr2en-0
       - name: Free translated-copy check, real engine + index
         if: ${{ !cancelled() && (inputs.only == 'all' || inputs.only == 'xl') }}
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: node xl-free.mjs models | tee xl.txt
       - name: Summary
         if: ${{ !cancelled() }}
