@@ -39,6 +39,8 @@ def sync_status():
                 continue
             if m.get("updated"):  # published by promote.py
                 idx[n] = {k: m.get(k) for k in STATUS_KEYS}
+                # Publish count for the page: "update"; metas from before the split kept it in "version".
+                idx[n]["update"] = m.get("update") or (m.get("version") if m.get("version") not in (None, 2) else 1)
         newest = max((v.get("updated") or "" for v in idx.values()), default="")
         body = json.dumps({"updated": newest, "indexes": idx}, indent=1).encode()
         try:
