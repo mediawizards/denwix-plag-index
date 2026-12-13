@@ -13,7 +13,7 @@ on:
         required: true
         default: "de-en en-es ar-en"
       only:
-        description: "run just this step (diag | xl), or all"
+        description: "run just this step (diag | xl | dbg), or all"
         required: false
         default: "all"
 
@@ -73,6 +73,9 @@ jobs:
       - name: Why copies are missed (back-translation vs original)
         if: ${{ !cancelled() && (inputs.only == 'all' || inputs.only == 'diag') }}
         run: node xl-diag.mjs models | tee diag.txt
+      - name: Debug one case
+        if: ${{ !cancelled() && inputs.only == 'dbg' }}
+        run: node xl-dbg.mjs models en2de-0 && node xl-dbg.mjs models fr2en-0
       - name: Free translated-copy check, real engine + index
         if: ${{ !cancelled() && (inputs.only == 'all' || inputs.only == 'xl') }}
         run: node xl-free.mjs models | tee xl.txt
