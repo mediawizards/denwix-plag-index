@@ -1063,7 +1063,8 @@ async function xlang( p, found, lang, opts, signal ) {
 			back += u.t + ' ';
 		} );
 
-		const sub = await check( back, { lang: L, indexes: [ L ], paraphrase: false, repo: false, sample: XL_SAMPLE, minHits }, () => {}, signal ).catch( ( e ) => {
+		// On the device every sentence is translated: look the text up as densely as a normal check would.
+		const sub = await check( back, { lang: L, indexes: [ L ], paraphrase: false, repo: false, sample: opts.xlang ? XL_SAMPLE : 0, minHits }, () => {}, signal ).catch( ( e ) => {
 			if ( 'AbortError' === e.name ) {
 				throw e;
 			}
