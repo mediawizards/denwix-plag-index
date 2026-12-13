@@ -24,6 +24,7 @@ const mt = async ( texts, src, tgt ) => {
 	calls.push( { n: texts.length, sample: texts.slice( 0, 2 ), out: o.slice( 0, 2 ) } );
 	return o;
 };
+globalThis.XLDBG = 1;
 const r = await core.check( c.doc, { lang: c.lang, mt, mtTo: L, paraphrase: false, repo: false } );
 console.log( 'full doc: xlang sources', r.sources.filter( ( s ) => 'xlang' === s.kind ).map( ( s ) => s.title ), 'all', r.sources.map( ( s ) => s.kind + ':' + s.title ).slice( 0, 5 ) );
 console.log( 'mt calls', JSON.stringify( calls ).slice( 0, 1500 ) );

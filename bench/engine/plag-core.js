@@ -1072,6 +1072,10 @@ async function xlang( p, found, lang, opts, signal ) {
 			return null;
 		} );
 
+		if ( globalThis.XLDBG ) {
+			console.log( 'look', L, 'units', units.length, 'minHits', minHits, 'loose', loose, 'sub', sub ? sub.matchedPct : null, sub ? sub.sources.slice( 0, 4 ).map( ( s ) => s.title + ':' + s.pct ) : null );
+		}
+
 		return ( sub ? sub.sources : [] ).map( ( s ) => {
 			const hit = new Set();
 
@@ -1089,6 +1093,10 @@ async function xlang( p, found, lang, opts, signal ) {
 					u.idx.forEach( ( i ) => hit.add( i ) );
 				}
 			} );
+
+			if ( globalThis.XLDBG ) {
+				console.log( '  src', s.title, 'hit sentences', hit.size, 'marked words', s.mark.reduce( ( a, x ) => a + ( x ? 1 : 0 ), 0 ), 'toks', sub.toks.length, 'tok0', JSON.stringify( sub.toks[ 0 ] ), 'at0', JSON.stringify( at[ 0 ] ) );
+			}
 
 			return { s, hit };
 		} ).filter( ( x ) => x.hit.size );
