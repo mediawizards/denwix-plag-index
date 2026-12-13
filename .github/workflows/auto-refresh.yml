@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       job:
-        description: "Start now: auto | wiki-<lang> | x-<lang> | cc | bench | clean"
+        description: "Start now: auto | wiki-<lang> | promote-<lang> | x-<lang> | cc | bench | clean"
         required: true
         default: "auto"
       clean_paths:
@@ -26,6 +26,7 @@ on:
 permissions:
   contents: write
   actions: write
+  issues: write
 
 jobs:
   refresh:
@@ -33,11 +34,12 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - run: pip install -q huggingface_hub
+      - run: pip install -q numpy huggingface_hub
       - name: Start what is due
         env:
           GH_TOKEN: ${{ github.token }}
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
           JOB: ${{ inputs.job || 'auto' }}
           CLEAN: ${{ inputs.clean_paths }}
           AUTO_PROMOTE: ${{ vars.AUTO_PROMOTE }}
@@ -69,6 +71,9 @@ jobs:
               if d.day == 21: cc()
               if d.day == 25: run("bench.yml", cases="cases.jsonl", wiki="", compare="false")
           elif job.startswith("wiki-"): wiki(job[5:])
+          elif job.startswith("promote-"):  # publish an already built wn-<lang> (verify + size checks inside promote.py)
+              l = job[8:]
+              subprocess.run(["python", "promote.py", f"wn-{l}", l], check=True)
           elif job.startswith("x-"): x(job[2:])
           elif job == "cc": cc()
           elif job == "bench": run("bench.yml", cases="cases.jsonl", wiki="", compare="false")
