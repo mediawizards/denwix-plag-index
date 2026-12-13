@@ -17,7 +17,7 @@ def meta(api, name):
         return None
 
 
-STATUS_KEYS = ("version", "updated", "source", "records", "documents", "kind", "lang", "built")
+STATUS_KEYS = ("update", "updated", "source", "records", "documents", "kind", "lang", "built")
 BUILD_AREAS = ("wn-", "xb-", "ccb-", "ab-", "test")
 
 
@@ -37,7 +37,7 @@ def sync_status():
                 m = json.load(open(hf_hub_download(REPO, f"v2/{n}/meta.json", repo_type="dataset", revision=sha)))
             except Exception:  # noqa: BLE001
                 continue
-            if m.get("version"):
+            if m.get("updated"):  # published by promote.py
                 idx[n] = {k: m.get(k) for k in STATUS_KEYS}
         newest = max((v.get("updated") or "" for v in idx.values()), default="")
         body = json.dumps({"updated": newest, "indexes": idx}, indent=1).encode()
@@ -52,9 +52,30 @@ def sync_status():
     print("status.json not updated (will be fixed by the next promote or self-repair)")
 
 
+def fix_versions():
+    """Metas published before 2026-12-13 evening carried the publish count in "version" (3, 1, ...), which the
+    engine reads as an unknown format and skips. Put version 2 back and move the count to "update", in one commit."""
+    api = HfApi()
+    names = [f.path.split("/")[1] for f in api.list_repo_tree(REPO, path_in_repo="v2", repo_type="dataset") if not hasattr(f, "size")]
+    ops = []
+    for n in names:
+        m = meta(api, n)
+        if not m or m.get("version") == 2:
+            continue
+        m["update"] = m.get("update") or m.get("version")
+        m["version"] = 2
+        print("fix", n, "-> version 2, update", m["update"], flush=True)
+        ops.append(CommitOperationAdd(path_in_repo=f"v2/{n}/meta.json", path_or_fileobj=io.BytesIO(json.dumps(m, indent=1).encode())))
+    if ops:
+        api.create_commit(REPO, ops, commit_message="meta.json: version = format 2, publish count -> update", repo_type="dataset")
+    sync_status()
+
+
 def main():
     if sys.argv[1:] == ["--status"]:
         return sync_status()
+    if sys.argv[1:] == ["--fix-versions"]:
+        return fix_versions()
     ap = argparse.ArgumentParser()
     ap.add_argument("src"); ap.add_argument("dst")
     ap.add_argument("--min-ratio", type=float, default=0.9); ap.add_argument("--force", action="store_true")
@@ -79,7 +100,9 @@ def main():
     # The published meta.json carries the update record the page shows: version, date, what changed.
     now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     docs = sum(max(0, f.size // 4 - 1) for p, f in files.items() if p.endswith(".idx"))
-    newm = dict(ms, version=int((md or {}).get("version", 0)) + 1, updated=now, documents=docs,
+    # "version" is the index FORMAT (the engine reads only version 2); "update" counts the publishes.
+    old_update = (md or {}).get("update") or ((md or {}).get("version", 0) if (md or {}).get("version", 0) != 2 or (md or {}).get("updated") else 0)
+    newm = dict(ms, version=2, update=int(old_update) + 1, updated=now, documents=docs,
                 previous={"records": (md or {}).get("records"), "documents": (md or {}).get("documents"),
                           "source": (md or {}).get("source"), "updated": (md or {}).get("updated") or (md or {}).get("built")})
     ops, want = [], set()
@@ -121,10 +144,10 @@ def main():
     rows = [("source", newm.get("source"), pr.get("source", "-")),
             ("documents", grow(docs, pr.get("documents")), pr.get("documents", "-")),
             ("fingerprints", grow(newm["records"], pr.get("records")), pr.get("records", "-")),
-            ("version", newm["version"], pr.get("version", "-"))]
+            ("update", newm["update"], pr.get("update", pr.get("version", "-")))]
     NL = chr(10)
     table = NL.join(["| | now | before |", "|---|---|---|"] + [f"| {k} | {v} | {w} |" for k, v, w in rows])
-    notify(f"Updated: {a.dst} v{newm['version']} ({now})", table + NL + NL + "Verified before and after publishing (verify.py).")
+    notify(f"Updated: {a.dst} v{newm['update']} ({now})", table + NL + NL + "Verified before and after publishing (verify.py).")
     print(f"promoted {a.src} -> {a.dst}: {len(want)} files, {ms['records']} records (was {md and md['records']})")
 
 

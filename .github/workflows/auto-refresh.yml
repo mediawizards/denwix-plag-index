@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       job:
-        description: "Start now: auto | wiki-<lang> | promote-<lang> | x-<lang> | cc | news | arxiv | arxiv-full | bench | clean"
+        description: "Start now: auto | wiki-<lang> | promote-<lang> | x-<lang> | cc | news | arxiv | arxiv-full | bench | clean | fix-meta"
         required: true
         default: "auto"
       clean_paths:
@@ -83,6 +83,7 @@ jobs:
           elif job.startswith("x-"): x(job[2:])
           elif job == "cc": cc()
           elif job == "news": news()
+          elif job == "fix-meta": subprocess.run(["python", "promote.py", "--fix-versions"], check=True)
           elif job == "arxiv": arxiv()
           elif job == "arxiv-full": arxiv("full")
           elif job == "bench": run("bench.yml", cases="cases.jsonl", wiki="", compare="false")

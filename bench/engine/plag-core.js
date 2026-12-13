@@ -137,6 +137,12 @@ export async function indexMeta( lang, signal ) {
 		}
 	}
 
+	// version = the index format (2). Metas published by promote.py before 2026-12-13 evening held the publish
+	// count there instead (3, 1, ...): an index with 'updated' is format 2 whatever that field says.
+	if ( m && 2 !== m.version && m.updated && m.bb ) {
+		m.version = 2;
+	}
+
 	if ( m && 2 === m.version && Array.isArray( m.part_starts ) ) {
 		metas.set( lang, m );
 		return m;
@@ -666,7 +672,7 @@ export async function dataStatus( lang, signal ) {
 		const date = String( ( s && ( s.updated || s.built ) ) || ( m && m.built ) || '' ).slice( 0, 10 );
 
 		if ( date ) {
-			list.push( { name: n, date, version: ( s && s.version ) || 1, docs: ( s && s.documents ) || 0 } );
+			list.push( { name: n, date, version: ( s && ( s.update || s.version ) ) || 1, docs: ( s && s.documents ) || 0 } );
 		}
 	}
 
@@ -1332,7 +1338,7 @@ function finish( p, found, lang, t0, empty ) {
 			}
 		} );
 
-		return { title: found[ n ].title, url: found[ n ].url, kind: found[ n ].kind || 'wiki', host: found[ n ].host || '', xlang: found[ n ].xlang || '', words: c, exact, near: c - exact - para - trans, para, trans, pct: pct( c ), mark };
+		return { title: found[ n ].title, url: found[ n ].url, kind: found[ n ].kind || 'wiki', host: found[ n ].host || '', xlang: found[ n ].xlang || '', words: c, exact, near: c - exact - para - trans, para, trans, pct: pct( c ), mark, text: found[ n ].text || '' };
 	} );
 
 	const matched = wordSrc.reduce( ( a, v ) => a + ( v >= 0 ? 1 : 0 ), 0 );
