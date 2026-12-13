@@ -12,6 +12,10 @@ on:
         description: "pairs to time in the browser"
         required: true
         default: "de-en en-es ar-en"
+      only:
+        description: "run just this step (diag | xl), or all"
+        required: false
+        default: "all"
 
 permissions:
   contents: read
@@ -48,6 +52,7 @@ jobs:
           PY
           du -sh models/*
       - name: Reference (transformers)
+        if: ${{ inputs.only == 'all' }}
         run: |
           pip install -q torch --index-url https://download.pytorch.org/whl/cpu
           pip install -q transformers sentencepiece sacremoses
@@ -56,17 +61,20 @@ jobs:
         run: |
           npm init -y >/dev/null
           npm install -q onnxruntime-node onnxruntime-web@1.31.1 playwright
-          node node-test.mjs models ref.json | tee node.txt
+          if [ "${{ inputs.only }}" = all ]; then node node-test.mjs models ref.json | tee node.txt; fi
       - name: Our core, Chromium wasm
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && inputs.only == 'all' }}
         run: |
           npx playwright install --with-deps chromium >/dev/null
           node browser-test.mjs models ${{ inputs.browser_pairs }} | tee browser.txt
       - name: Theme worker in Chromium (download, cache, translate)
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && inputs.only == 'all' }}
         run: node worker-test.mjs | tee worker.txt
+      - name: Why copies are missed (back-translation vs original)
+        if: ${{ !cancelled() && (inputs.only == 'all' || inputs.only == 'diag') }}
+        run: node xl-diag.mjs models | tee diag.txt
       - name: Free translated-copy check, real engine + index
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && (inputs.only == 'all' || inputs.only == 'xl') }}
         run: node xl-free.mjs models | tee xl.txt
       - name: Summary
         if: ${{ !cancelled() }}
