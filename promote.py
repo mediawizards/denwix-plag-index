@@ -37,7 +37,7 @@ def sync_status():
                 m = json.load(open(hf_hub_download(REPO, f"v2/{n}/meta.json", repo_type="dataset", revision=sha)))
             except Exception:  # noqa: BLE001
                 continue
-            if m.get("updated"):  # published by promote.py
+            if m.get("updated") or m.get("built"):  # published by promote.py, or an older build (its build date)
                 idx[n] = {k: m.get(k) for k in STATUS_KEYS}
                 # Publish count for the page: "update"; metas from before the split kept it in "version".
                 idx[n]["update"] = m.get("update") or (m.get("version") if m.get("version") not in (None, 2) else 1)
