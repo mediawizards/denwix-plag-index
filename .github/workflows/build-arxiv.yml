@@ -94,7 +94,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -q numpy regex huggingface_hub
+      - run: pip install -q numpy pyarrow regex huggingface_hub
       - name: arXiv ${{ matrix.from }} .. ${{ matrix.until }}
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
@@ -103,7 +103,7 @@ jobs:
 
   merge:
     needs: harvest
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && (inputs.mode == 'merge' || needs.harvest.result == 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 300
     steps:
