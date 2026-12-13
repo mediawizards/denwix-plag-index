@@ -17,7 +17,44 @@ def meta(api, name):
         return None
 
 
+STATUS_KEYS = ("version", "updated", "source", "records", "documents", "kind", "lang", "built")
+BUILD_AREAS = ("wn-", "xb-", "ccb-", "test")
+
+
+def sync_status():
+    """Rebuild v2/status.json from every live meta.json that has a version, in its own small commit.
+    parent_commit makes two promotes running at once retry instead of overwriting each other's entry."""
+    api = HfApi()
+    for t in range(10):
+        sha = api.dataset_info(REPO).sha
+        names = [f.path.split("/")[1] for f in api.list_repo_tree(REPO, path_in_repo="v2", repo_type="dataset", revision=sha)
+                 if not hasattr(f, "size")]
+        idx = {}
+        for n in names:
+            if n.startswith(BUILD_AREAS) or n == "staging":
+                continue
+            try:
+                m = json.load(open(hf_hub_download(REPO, f"v2/{n}/meta.json", repo_type="dataset", revision=sha)))
+            except Exception:  # noqa: BLE001
+                continue
+            if m.get("version"):
+                idx[n] = {k: m.get(k) for k in STATUS_KEYS}
+        newest = max((v.get("updated") or "" for v in idx.values()), default="")
+        body = json.dumps({"updated": newest, "indexes": idx}, indent=1).encode()
+        try:
+            api.create_commit(REPO, [CommitOperationAdd(path_in_repo="v2/status.json", path_or_fileobj=io.BytesIO(body))],
+                              commit_message="status.json", repo_type="dataset", parent_commit=sha)
+            print("status.json:", ", ".join(sorted(idx)))
+            return
+        except Exception as e:  # noqa: BLE001  (someone else committed in between: read again)
+            print("status retry", e, flush=True)
+            import time; time.sleep(20 * (t + 1))
+    print("status.json not updated (will be fixed by the next promote or self-repair)")
+
+
 def main():
+    if sys.argv[1:] == ["--status"]:
+        return sync_status()
     ap = argparse.ArgumentParser()
     ap.add_argument("src"); ap.add_argument("dst")
     ap.add_argument("--min-ratio", type=float, default=0.9); ap.add_argument("--force", action="store_true")
@@ -45,13 +82,7 @@ def main():
     newm = dict(ms, version=int((md or {}).get("version", 0)) + 1, updated=now, documents=docs,
                 previous={"records": (md or {}).get("records"), "documents": (md or {}).get("documents"),
                           "source": (md or {}).get("source"), "updated": (md or {}).get("updated") or (md or {}).get("built")})
-    try:
-        status = json.load(open(hf_hub_download(REPO, "v2/status.json", repo_type="dataset", force_download=True)))
-    except Exception:  # noqa: BLE001
-        status = {"indexes": {}}
-    status["updated"] = now
-    status["indexes"][a.dst] = {k: newm.get(k) for k in ("version", "updated", "source", "records", "documents", "kind", "lang", "built")}
-    ops, want = [CommitOperationAdd(path_in_repo="v2/status.json", path_or_fileobj=io.BytesIO(json.dumps(status, indent=1).encode()))], set()
+    ops, want = [], set()
     for path, f in files.items():
         if path.endswith("/source.json"):
             continue
@@ -83,6 +114,7 @@ def main():
         if undo:
             api.create_commit(REPO, undo, commit_message=f"undo promote {a.src} -> {a.dst} (did not verify)", repo_type="dataset")
         raise SystemExit(f"published copy did not verify, restored the previous one: {bad[:3]}")
+    sync_status()
     from notify import notify
     pr = md or {}
     grow = lambda new, old: f"{new:,}" + (f" ({new - old:+,})" if isinstance(old, int) else " (new)")

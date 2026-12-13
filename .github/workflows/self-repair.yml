@@ -126,6 +126,12 @@ jobs:
               bad.append(f"index:{n}")
           open(os.environ["GITHUB_OUTPUT"], "a").write("bad=" + " ".join(bad) + "\n")
           PY
+      - name: Keep the update log (status.json) complete
+        if: github.event_name != 'workflow_run'
+        continue-on-error: true
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python promote.py --status
       - name: Worker
         id: worker
         run: |
