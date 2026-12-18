@@ -24,6 +24,7 @@ if not LOCAL:
     for f in api.list_repo_files(REPO, repo_type="dataset"):
         if f.startswith("aidetect/") and f.endswith((".jsonl", "vectors.json")):
             shutil.copy(hf_hub_download(REPO, f, repo_type="dataset"), os.path.basename(f))
+            os.chmod(os.path.basename(f), 0o644)  # HF cache files are read-only
 from safejson import read as read_jsonl
 rows = [o for f in sorted(glob.glob("data-*.jsonl")) for o in read_jsonl(f)]
 cache = "vectors.json"  # sha1(text) -> int8 vector
@@ -43,7 +44,6 @@ else:
             except Exception as e:  # noqa: BLE001
                 print("embed retry", t, str(e)[:100], flush=True); time.sleep(60 * (t + 1))
         else:
-            json.dump(known, open(cache, "w"))
             print("Embedding service not available now (Workers AI busy or daily quota used).",
                   "Old model.json kept; the next run trains again.")
             sys.exit(0)
