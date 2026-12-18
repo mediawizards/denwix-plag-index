@@ -43,11 +43,19 @@ jobs:
         run: cd aidetect && python hfsync.py get data-${{ matrix.group }}.jsonl
       - name: Generate (${{ matrix.langs }})
         env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
           GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
           LANGS: ${{ matrix.langs }}
           OUT: data-${{ matrix.group }}.jsonl
           MAX_SECONDS: "19000"
-        run: cd aidetect && python gen.py "${{ inputs.per_lang || '150' }}" || true
+        # Saves to Hugging Face every 20 min while generating, so a lost runner
+        # ("runner lost communication") costs at most 20 minutes of rows.
+        run: |
+          cd aidetect
+          ( while sleep 1200; do python hfsync.py put data-${{ matrix.group }}.jsonl || true; done ) &
+          saver=$!
+          python gen.py "${{ inputs.per_lang || '150' }}" || true
+          kill $saver 2>/dev/null || true
       - name: Save to Hugging Face (never with fewer rows than before)
         if: always()
         env:

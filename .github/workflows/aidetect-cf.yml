@@ -37,12 +37,20 @@ jobs:
         run: cd aidetect && python hfsync.py get data-cf.jsonl
       - name: Generate
         env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
           GEN: cf
           GEN_KEY: ${{ secrets.GEN_KEY }}
           CF_MAX: ${{ inputs.cf_max || '100' }}
           OUT: data-cf.jsonl
           MAX_SECONDS: "6000"
-        run: cd aidetect && python gen.py 600 || true
+        # Saves to Hugging Face every 20 min while generating, so a lost runner
+        # ("runner lost communication") costs at most 20 minutes of rows.
+        run: |
+          cd aidetect
+          ( while sleep 1200; do python hfsync.py put data-cf.jsonl || true; done ) &
+          saver=$!
+          python gen.py 600 || true
+          kill $saver 2>/dev/null || true
       - name: Save to Hugging Face (never with fewer rows than before)
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}

@@ -39,6 +39,8 @@ elif cmd == "put":
     theirs = len(read(p)) if p else 0
     if mine < theirs:
         sys.exit(f"not saving: local {mine} good rows < Hugging Face {theirs}")
+    if mine == theirs:
+        print("no new rows,", mine, "already on Hugging Face"); sys.exit(0)
     for t in range(8):
         try:
             HfApi().upload_file(path_or_fileobj=name, path_in_repo=f"aidetect/{name}", repo_id=REPO, repo_type="dataset",
