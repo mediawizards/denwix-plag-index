@@ -12,7 +12,7 @@ Rules ("no score unless sure"):
 out: model.json {"w","b","t","t_lo","t_lang","mu","sd","feat",...}   (w/b/t stay as before for the worker)
 usage: python train.py [--local]   (--local: no download/upload, only rows that already have vectors)
 """
-import glob, hashlib, json, os, random, re, shutil, sys, urllib.request
+import glob, hashlib, json, os, random, re, shutil, sys, time, urllib.request
 import numpy as np
 
 AI = "https://denwix-plg-ai.denwix.workers.dev/"
@@ -37,7 +37,17 @@ else:
         part = todo[i:i + 32]
         req = urllib.request.Request(AI, json.dumps({"texts": [r["text"][:2000] for r in part]}).encode(),
                                      {"Content-Type": "application/json", "User-Agent": "denwix-train"})
-        for r, v in zip(part, json.load(urllib.request.urlopen(req, timeout=120))["vectors"]):
+        for t in range(5):  # worker 503/429 (busy or daily quota) -> retry, then stop cleanly
+            try:
+                vecs = json.load(urllib.request.urlopen(req, timeout=120))["vectors"]; break
+            except Exception as e:  # noqa: BLE001
+                print("embed retry", t, str(e)[:100], flush=True); time.sleep(60 * (t + 1))
+        else:
+            json.dump(known, open(cache, "w"))
+            print("Embedding service not available now (Workers AI busy or daily quota used).",
+                  "Old model.json kept; the next run trains again.")
+            sys.exit(0)
+        for r, v in zip(part, vecs):
             known[key(r)] = v
         print("embedded", i + len(part), "/", len(todo), flush=True)
         json.dump(known, open(cache, "w"))
