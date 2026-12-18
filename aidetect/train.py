@@ -44,6 +44,9 @@ else:
             except Exception as e:  # noqa: BLE001
                 print("embed retry", t, str(e)[:100], flush=True); time.sleep(60 * (t + 1))
         else:
+            json.dump(known, open(cache, "w"))
+            HfApi().upload_file(path_or_fileobj=cache, path_in_repo="aidetect/vectors.json", repo_id=REPO,
+                                repo_type="dataset", commit_message=f"aidetect vectors ({len(known)}, partial)")
             print("Embedding service not available now (Workers AI busy or daily quota used).",
                   "Old model.json kept; the next run trains again.")
             sys.exit(0)
