@@ -1005,6 +1005,7 @@ const XL_FIND = 6; // exact words that make a lead worth growing (the final bar 
 const XL_SENTS_MIN = 2; // a cross-language source must match at least this many of the user's sentences
 const XL_NEAR = 4; // sentences either side of a cross-language hit translated next
 const XL_MORE = 24; // most extra sentences per round (one language only)
+const XL_FINAL = SENSITIVITY.strict; // exact words a translated copy needs (machine translation rewords, so the strict bar)
 
 /** Sentences of 8+ words that nothing marked yet and that are not quoted/reference text. */
 function openSentences( p, found ) {
@@ -1198,7 +1199,7 @@ async function xlang( p, found, lang, opts, signal ) {
 			const focus = units.filter( ( u ) => u.idx.some( ( i ) => keep.has( i ) ) );
 
 			// One translated sentence alone can match by chance (stock phrases): a copy spans 2+ sentences.
-			srcs = ( await look( L, focus, opts.minHits || SENSITIVITY.normal, false ) ).filter( ( x ) => x.hit.size >= XL_SENTS_MIN );
+			srcs = ( await look( L, focus, Math.min( opts.minHits || SENSITIVITY.normal, XL_FINAL ), false ) ).filter( ( x ) => x.hit.size >= XL_SENTS_MIN );
 		}
 
 		return srcs.map( ( { s, hit } ) => {
