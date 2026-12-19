@@ -43,6 +43,8 @@ def check(name):
         return ["not built"] if "meta.json" not in files else [f"meta.json unreadable ({str(e)[:60]})"]
     if err:
         return err
+    if not m["records"] or not m["shards"]:
+        return ["empty index (0 records or no shards)"]
     nb = (1 << m["bb"]) + 1
     if files.get("offsets.bin") != nb * 4:
         return [f"offsets.bin size {files.get('offsets.bin')} != {nb * 4}"]

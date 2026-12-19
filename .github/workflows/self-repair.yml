@@ -125,8 +125,12 @@ jobs:
               job = ("x-" + n[2:]) if n.startswith("x-") else "cc" if n.startswith("cc-") else f"wiki-{n}" if n in langs else None
               if job:
                   subprocess.run(["gh", "workflow", "run", "auto-refresh.yml", "-f", f"job={job}"])
-              if n == "pmc":
-                  subprocess.run(["gh", "workflow", "run", "merge-pmc.yml"])
+              if n in ("pmc", "epmc"):
+                  staged = any(f.path.startswith(f"staging/{n}/") for f in HfApi().list_repo_tree("mediawizards01/denwix-plag-index", path_in_repo="staging", repo_type="dataset"))
+                  if n == "pmc" and staged:
+                      subprocess.run(["gh", "workflow", "run", "merge-pmc.yml"])
+                  else:  # staging is dropped after a good merge: build again from the source
+                      subprocess.run(["gh", "workflow", "run", f"build-{n}.yml", "-f", ("max_groups" if n == "pmc" else "max_files") + "=0"])
               if n.startswith("arxiv"):  # staging is kept: merge again from it
                   subprocess.run(["gh", "workflow", "run", "build-arxiv.yml", "-f", "mode=merge"])
               bad.append(f"index:{n}")

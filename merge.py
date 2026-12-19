@@ -1,6 +1,9 @@
 """Merge the staged shards of one language into the final index and publish it.
 
-usage: python merge.py LANG [--local DIR] [--no-upload]
+usage: python merge.py LANG [--local DIR] [--no-upload] [--force]
+
+Safety: with no staged shards, or far fewer than the live index was built from, it stops
+before writing anything (an empty staging folder once wiped the live pmc index). --force skips this.
 
 Final layout in the dataset repo (v2/<lang>/):
   fp-NN.bin    records (uint32 key, uint32 docid) sorted by (bucket, key); part NN
@@ -38,6 +41,7 @@ PMC_KEEP = 8
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("lang"); ap.add_argument("--local"); ap.add_argument("--no-upload", action="store_true")
+    ap.add_argument("--force", action="store_true", help="publish even when staging has far fewer shards than live")
     a = ap.parse_args()
     api = HfApi()
     t0 = time.time()
@@ -50,6 +54,21 @@ def main():
         srcj = json.load(open(hf_hub_download(REPO, f"v2/{a.lang}/source.json", repo_type="dataset")))
     except Exception:  # noqa: BLE001
         pass
+    src = a.local or "stage"
+    shards = sorted({os.path.basename(os.path.dirname(f)) for f in glob.glob(f"{a.local}/staging/{a.lang}/*/p00.bin")}) if a.local else \
+        sorted({x.split("/")[2] for x in retry(api.list_repo_files, REPO, repo_type="dataset") if x.startswith(f"staging/{a.lang}/")})
+    if not shards:
+        raise SystemExit(f"no staged shards in staging/{a.lang}: nothing to merge, live index left as it is")
+    if not a.force and not a.local:
+        try:
+            from huggingface_hub import hf_hub_download
+            live = json.load(open(hf_hub_download(REPO, f"v2/{a.lang}/meta.json", repo_type="dataset", force_download=True)))
+            n_live = len(live.get("shards") or []) if live.get("records") else 0
+        except Exception:  # noqa: BLE001  (no live index yet)
+            n_live = 0
+        if n_live and len(shards) < 0.5 * n_live:
+            raise SystemExit(f"staging/{a.lang} has {len(shards)} shards, live index was built from {n_live}: "
+                             "refusing to replace it with a much smaller one (use --force to override)")
     keep_n = int(srcj.get("keep") or (PMC_KEEP if a.lang in ("pmc", "epmc") else 1))
     offsets = np.zeros((1 << BB) + 1, np.int64)
     total = dropped = 0
@@ -93,9 +112,6 @@ def main():
     if total >= 1 << 32:
         raise SystemExit("too many records for uint32 offsets")
     offsets.astype("<u4").tofile(f"{out}/offsets.bin")
-    src = a.local or "stage"
-    shards = sorted({os.path.basename(os.path.dirname(f)) for f in glob.glob(f"{src}/staging/{a.lang}/*/p00.bin")}) if a.local else \
-        sorted({x.split("/")[2] for x in retry(api.list_repo_files, REPO, repo_type="dataset") if x.startswith(f"staging/{a.lang}/")})
     # oa-<lang> = OpenAlex abstracts (build_oa.py), pmc = PMC full-text articles (build_pmc.py):
     # each docs line is "title<TAB>url".
     oa = a.lang.startswith("oa-")
