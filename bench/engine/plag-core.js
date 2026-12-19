@@ -56,7 +56,58 @@ const metas = new Map();
 
 /* -------------------------------------------------------------- the index */
 
+// Index files never change during a visit, and the translated-copy step looks the same text up several
+// times (each round, then the final pass): answered ranges are kept, up to RANGE_KEEP bytes, oldest out first.
+const RANGE_KEEP = 16 * 1024 * 1024;
+const ranges = new Map();
+const sizes = new Map();
+let rangeBytes = 0;
+
 async function range( path, a, b, signal ) {
+	const k = path + '|' + a + '|' + b;
+	let p = ranges.get( k );
+
+	if ( p ) {
+		ranges.delete( k ); // most recently used goes last
+		ranges.set( k, p );
+	} else {
+		p = fetchRange( path, a, b, signal );
+		ranges.set( k, p );
+		p.then( ( v ) => {
+			if ( ranges.get( k ) !== p ) {
+				return;
+			}
+
+			sizes.set( k, v.byteLength );
+			rangeBytes += v.byteLength;
+
+			for ( const old of [ ...ranges.keys() ] ) {
+				if ( rangeBytes <= RANGE_KEEP || old === k ) {
+					break;
+				}
+
+				if ( sizes.has( old ) ) { // a request still on its way has no size yet and stays
+					rangeBytes -= sizes.get( old );
+					sizes.delete( old );
+					ranges.delete( old );
+				}
+			}
+		}, () => ranges.get( k ) === p && ranges.delete( k ) );
+	}
+
+	try {
+		return await p;
+	} catch ( e ) {
+		// A shared request stopped by another check's Cancel: this check was not cancelled, so ask again.
+		if ( 'AbortError' === e.name && ! signal?.aborted ) {
+			return fetchRange( path, a, b, signal );
+		}
+
+		throw e;
+	}
+}
+
+async function fetchRange( path, a, b, signal ) {
 	const opts = { headers: { Range: 'bytes=' + a + '-' + b }, signal };
 	const cdn = direct.get( path );
 
