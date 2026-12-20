@@ -1,0 +1,53 @@
+name: AI score model (desklib ONNX)
+
+# Builds the on-device "AI writing" model for the plagiarism checker (GitHub runner only):
+# ONNX int8 export, parity, thresholds on our held-out English texts (<= 1% human chunks flagged),
+# JavaScript core test (same ids + scores) and Chromium speed. Uploads to HF aidetect/desklib/ only
+# when upload = 1 and the human false-alarm rate is <= 1%.
+on:
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: "upload to Hugging Face (1 = yes)"
+        required: true
+        default: "0"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Free disk
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc && df -h /
+      - run: pip install -q --index-url https://download.pytorch.org/whl/cpu torch && pip install -q "transformers>=4.44,<5" sentencepiece protobuf numpy huggingface_hub onnx onnxruntime onnxscript
+      - name: Export, calibrate
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          UPLOAD: ${{ inputs.upload }}
+        shell: bash
+        run: cd aidetect && python desklib_build.py && python -c "import json;print('\n'.join(json.load(open('out/desklib.json'))['report']))" >> "$GITHUB_STEP_SUMMARY"
+      - name: JavaScript core (onnxruntime-node) + Chromium
+        if: ${{ !cancelled() }}
+        working-directory: aidetect/js-test
+        run: |
+          npm init -y >/dev/null && npm install -q onnxruntime-node onnxruntime-web@1.31.1 playwright
+          node node-test.mjs ../out | tee -a "$GITHUB_STEP_SUMMARY"
+          npx playwright install --with-deps chromium >/dev/null
+          node browser-test.mjs ../out | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: desklib-report
+          path: |
+            aidetect/out/desklib.json
+            aidetect/out/ref.json
