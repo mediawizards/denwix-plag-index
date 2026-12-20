@@ -9,8 +9,8 @@ on:
         description: "Target pairs per language"
         required: true
         default: "150"
-  schedule:
-    - cron: "17 */6 * * *"   # keeps going (and resumes after any failure) until the target is reached
+  # schedule removed 2026-12-20: the page uses the on-device desklib model, so this own-model data
+  # (which spends the shared Cloudflare Workers AI quota) is no longer needed. Run by hand if wanted.
 
 concurrency:
   group: aidetect-gen

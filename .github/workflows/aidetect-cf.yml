@@ -10,8 +10,8 @@ on:
         description: "Max AI texts this run (~25 neurons each)"
         required: true
         default: "100"
-  schedule:
-    - cron: "30 0 * * *"   # just after the UTC quota reset (5:30 am PKT)
+  # schedule removed 2026-12-20: the page uses the on-device desklib model, so this own-model data
+  # (which spends the shared Cloudflare Workers AI quota) is no longer needed. Run by hand if wanted.
 
 concurrency:
   group: aidetect-gen

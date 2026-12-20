@@ -9,7 +9,7 @@ name: Auto refresh (all indexes + AI data)
 #   day 25    : benchmark, results in the run summary
 #   day 27    : arXiv records new or changed last month -> arxiv / arxiv-x
 #   day 1     : status.json commit (keeps scheduled workflows alive: GitHub stops them after 60 quiet days)
-# AI-detection data has its own schedules (aidetect-gen.yml every 6 h, aidetect-cf.yml nightly); failed runs
+# AI-detection data (aidetect-gen.yml, aidetect-cf.yml) now runs only by hand (schedules removed 2026-12-20); failed runs
 # are retried by self-repair.yml. Manual run: pick a job and it starts now.
 on:
   schedule:
