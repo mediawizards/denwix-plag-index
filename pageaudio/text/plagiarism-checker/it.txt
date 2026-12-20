@@ -1,0 +1,155 @@
+Antiplagio testo gratis e privato: senza limiti e senza registrazione.
+Uno strumento antiplagio è utile per verificare l’originalità di un testo. Viene spesso utilizzato per verificare l’originalità dei testi da presentare per scopi accademici. Tuttavia, può anche essere utilizzato per controllare l’originalità dei testi da pubblicare su Internet o sul posto di lavoro. Inoltre, Denwix offre questo servizio gratuitamente e dà agli utenti la possibilità di effettuare tutti i controlli desiderati e su testi di qualsiasi lunghezza, senza restrizioni.
+
+Controllo plagio gratis, direttamente nel browser.
+Il verificatore di plagio confronta il testo con un indice di Wikipedia in sei lingue, nonché con articoli scientifici ad accesso aperto, per determinare la somiglianza del testo con altre opere. Gli utenti possono quindi inserire del testo, allegare un file o confrontare due testi per effettuare la verifica.
+Nessun testo inserito nel controllo viene memorizzato sul server. Per effettuare il confronto, infatti, lo strumento genera dei codici numerici e li cerca in un indice pubblico creato da Wikipedia. Poi scarica solo gli articoli che corrispondono.
+Cosa fa uno strumento antiplagio?
+Un controllo del plagio confronta un testo con altri testi precedentemente pubblicati per identificare passaggi simili o identici. Una volta completato il controllo, all’utente viene indicata la posizione dei passaggi simili o identici all’interno del testo.
+Non ogni caso di somiglianza testuale con un’altra fonte costituisce plagio. Ad esempio, espressioni comuni, nomi e altra terminologia possono comparire in numerose opere in forma identica.
+Quali dati vengono forniti?
+Il controllo del plagio di Denwix produce i seguenti dati per ogni richiesta:
+Percentuale di somiglianza: indica la percentuale di testo simile rispetto agli articoli dell’indice.
+Percentuale di originalità: indica la percentuale di testo che non compare negli articoli dell’indice.
+Fonti corrispondenti: fornisce un elenco delle fonti dalle quali è stato trovato testo simile.
+Inoltre, gli utenti possono scegliere di visualizzare le versioni del testo simile evidenziate oppure di vedere il testo simile in formato di frasi.
+I report possono essere creati in formato HTML, CSV o PDF.
+Come usare l’antiplagio di Denwix.
+1. Inserisci il testo
+Non è necessaria alcuna registrazione per utilizzare il controllo del plagio di Denwix. Per prima cosa, dalla pagina principale, copia il testo o il documento che desideri controllare e incollalo nel campo fornito.
+Il testo resta però nel campo finché non avvii il controllo. Di solito bastano pochi secondi.
+2. Oppure carica un file
+I formati supportati sono:
+DOCX
+ODT
+TXT
+HTML
+Non è necessaria una conversione preventiva del formato del file che desideri controllare.
+3. Seleziona la sensibilità
+Denwix offre i seguenti livelli di sensibilità per questo controllo:
+Rigida: segnala anche brevi sequenze di parole in comune.
+Bilanciata: è l’impostazione predefinita, una via di mezzo.
+Ampia: mostra solo le corrispondenze più lunghe.
+Se stai controllando un articolo intero, utilizza prima il livello di sensibilità Bilanciata. Per altri articoli meno ricchi di testo, potresti preferire utilizzare uno degli altri livelli di sensibilità.
+4. Escludi le citazioni
+Di solito le citazioni corrette tra virgolette si escludono dal controllo.
+Se invece vuoi includere le citazioni nel controllo, deseleziona la casella.
+5. Avvia il controllo del plagio
+Una volta inserito il testo e selezionate le impostazioni, fai clic su «Controlla plagio» per iniziare il confronto con Wikipedia nella lingua del tuo testo.
+6. Attendi il completamento del processo
+Non è necessario dividere i documenti lunghi in documenti più piccoli per rispettare un limite di parole; per questo controllo, la lunghezza del documento non ha alcuna rilevanza.
+Poi, una volta completato il processo, confronta la percentuale di somiglianza con il testo evidenziato e determina autonomamente se si è verificato un plagio.
+Segui quindi i link alle fonti per determinare il motivo della somiglianza. La somiglianza, infatti, potrebbe essere dovuta all’uso di una citazione o di una definizione nel tuo lavoro.
+Per salvare il report sul computer, scarica la versione HTML o CSV dei risultati oppure usa «Salva come PDF».
+Potresti trovare questi file utili, ad esempio, per fornire o conservare una registrazione del risultato del controllo del plagio.
+Perché scegliere un antiplagio gratis?
+Altri controlli del plagio gratuiti limitano l’utilizzo con restrizioni sul numero di parole, richiedono agli utenti di creare un account oppure limitano il numero di controlli che possono essere effettuati in un determinato periodo di tempo.
+Non è così con Denwix: qui il controllo plagio è gratis e senza limiti. Non ci sono limiti al numero di parole e gli utenti non sono tenuti a creare un account per utilizzare il controllo del plagio.
+Così gli utenti sono liberi di controllare un breve paragrafo un giorno e un testo più lungo il giorno successivo, completamente gratuitamente e senza dover acquistare un abbonamento.
+Nessun limite al numero di parole.
+Supponiamo che una studentessa debba controllare una tesi di 12.000 parole. Probabilmente, quindi, dovrebbe dividere la tesi in 12 o più parti per utilizzare un controllo che limitasse ogni verifica a 1.000 parole.
+Con Denwix, invece, gli utenti hanno la libertà di controllare testi molto lunghi e di ripetere il controllo tutte le volte che desiderano.
+La privacy è integrata nel processo.
+Un’altra differenza riguarda il trattamento dei contenuti dell’utente. Denwix non carica nulla. L’analisi avviene nel browser dell’utente. Infatti, brevi codici numerici generati dai contenuti dell’utente vengono cercati nell’indice pubblico. Successivamente vengono scaricati solo gli articoli che corrispondono.
+Questa procedura è implementata per proteggere la privacy dell’utente e consentire l’utilizzo di documenti inediti e riservati.
+Denwix offre anche sei versioni linguistiche.
+Inglese
+Spagnolo
+Tedesco
+Francese
+Italiano
+Arabo
+Denwix confronta ogni testo con la Wikipedia nella sua lingua: un testo italiano con Wikipedia in italiano, e così via.
+Esempio di Marco.
+Marco è uno studente universitario che sta preparando inizialmente una tesina di 2.400 parole sulla storia dell’informatica, utilizzando vari libri, appunti delle lezioni e pagine web.
+Prima di consegnarla, Marco effettua un controllo antiplagio con Denwix.
+Il risultato afferma
+“Sono state analizzate 2.400 parole, delle quali il 12% corrisponde ad altri testi.” “L’originalità è dell’88%.”
+Marco esamina quindi i passaggi pertinenti nelle varie fonti per capire il motivo delle corrispondenze.
+Trova tre esempi. Il primo, in particolare, è quasi letteralmente tratto da una definizione di Wikipedia. Il secondo è quasi identico a una frase storica contenuta in una delle sue fonti. Il terzo esempio, invece, è correttamente citato.
+Modifica i primi due esempi di plagio in questa versione della sua tesina. Quindi riscrive la definizione e aggiunge un riferimento alla fonte. Modifica inoltre la frase storica per creare una maggiore distanza tra l’esempio e la sua spiegazione.
+Lascia invece la citazione corretta com’è, tra virgolette, e attiva l’opzione per escluderla dal controllo.
+Marco esegue un altro controllo. Questa volta il punteggio di originalità è del 96%, con una similarità del 4%.
+Sebbene il punteggio di similarità sia migliorato, il punteggio non è l’unico elemento che Marco dovrebbe controllare. Deve anche verificare i riferimenti per essere certo che l’idea sia stata spiegata e citata adeguatamente.
+Questo esempio illustra che Denwix, come altri strumenti per il controllo del plagio, ha il potenziale per identificare possibili problemi nella tesina di un utente prima che venga consegnata.
+L’antiplagio di Denwix a confronto con altri strumenti gratuiti.
+Vi è una notevole variazione nei servizi forniti dagli strumenti gratuiti per il controllo del plagio. Alcuni, ad esempio, limitano la quantità di testo che può essere controllata. Altri richiedono agli utenti di registrarsi prima di visualizzare i risultati.
+Di seguito è riportato un breve confronto tra Denwix e gli strumenti gratuiti per il controllo del plagio.
+I servizi gratuiti variano, quindi le funzionalità di ciascun servizio differiscono da quelle degli altri.
+Abitudini che mantengono originale il testo.
+Prendere appunti con attenzione.
+Quando si utilizzano fonti esterne, distinguere tra le idee dell’autore e le citazioni. È possibile utilizzare le virgolette sulla propria copia della citazione per distinguere le citazioni dalle idee dell’autore.
+Così si evita confusione e non si attribuisce per errore la propria idea all’autore.
+Scrivere prima di controllare.
+Una volta individuate le informazioni essenziali, scrivere con parole proprie ciò che si è appreso. Inoltre, evitare di guardare la fonte mentre si scrive.
+Il risultato deve spiegare l’idea con termini nuovi, senza ricopiare la frase originale.
+Dare sempre il giusto riconoscimento.
+Ogni volta che si include nel proprio elaborato l’idea di qualcun altro, per quanto breve, è necessario dare il giusto riconoscimento.
+In questo modo il lettore può verificare l’idea, e il merito va all’autore originale.
+Controllare regolarmente il proprio lavoro.
+Non aspettare di aver terminato l’intero compito per controllare il proprio lavoro. Dopo ogni fase del lavoro, controllare ciò che si è fatto per correggere eventuali errori e ricevere un riscontro sul miglioramento complessivo del progetto.
+Confrontare le due versioni del documento.
+Denwix dispone di una funzionalità che consente agli utenti di confrontare due versioni diverse dello stesso documento. Ad esempio, gli utenti potrebbero trovare utile questa funzionalità per verificare le modifiche apportate al documento da un altro utente.
+Errori comuni.
+Considerare plagio ogni somiglianza.
+Frasi con strutture simili possono essere trovate in vari testi. Per questo è necessario valutare il contesto per determinare se si è verificato un plagio.
+Affidarsi alla percentuale di similarità.
+Un rapporto che mostra un punteggio di similarità del 2% non significa che il documento non contenga plagio. Al contrario, un rapporto può mostrare un’alta percentuale di similarità con un’altra fonte anche se il documento in questione contiene contenuti originali.
+Credere che Wikipedia rappresenti l’intero dominio pubblico.
+L’indice Denwix include 6 versioni di Wikipedia e articoli scientifici ad accesso aperto, quindi non contiene tutte le opere pubblicate, come molti libri e riviste a pagamento.
+Pertanto, l’assenza di corrispondenze in uno strumento per il controllo del plagio non significa che una determinata informazione sia unica.
+Utilizzare sinonimi per esprimere le idee.
+Infatti, l’utilizzo di sinonimi per esprimere le idee non garantisce che le informazioni espresse siano nuove e originali.
+Prima di utilizzare qualsiasi idea in un testo scritto, conviene esprimere l’idea con parole proprie e riconosca adeguatamente l’autore originale dell’idea.
+Ignorare le citazioni pertinenti.
+Le copie complete delle citazioni devono essere incluse e attribuite correttamente. Una frase tra virgolette ma senza la fonte non è citata correttamente.
+
+Domande frequenti.
+Che cos’è uno strumento antiplagio?
+Uno strumento per il controllo del plagio confronta un determinato testo con opere precedentemente pubblicate per identificare frasi simili.
+Denwix dispone di un rilevatore di plagio gratuito?
+Sì. Denwix offre un servizio gratuito che non richiede né registrazione né limitazioni relative al numero di parole o all’utilizzo giornaliero.
+Gli utenti devono creare un account per utilizzare il rilevatore di plagio?
+Gli utenti non devono creare un account per utilizzare il rilevatore di plagio.
+Esiste un limite alla lunghezza del testo che desidero controllare?
+Non ci sono limiti alla lunghezza del testo che desideri controllare.
+Esiste un limite al numero di controlli che posso effettuare in un determinato giorno?
+Anche in questo caso, non ci sono limiti.
+Come funziona il rilevatore di plagio?
+Denwix estrae codici numerici dal testo da controllare e li cerca in un indice di Wikipedia nella lingua del testo: inglese, spagnolo, tedesco, francese, italiano o arabo.
+Il testo che desidero controllare viene caricato su un server?
+No, il testo non viene caricato su alcun server.
+Quali lingue vengono utilizzate nel confronto?
+Denwix confronta il testo inviato con altri articoli di Wikipedia nelle lingue mostrate sopra, nonché con articoli ad accesso aperto provenienti da OpenAlex, PubMed Central ed Europe PMC.
+Questo strumento è in grado di rilevare testi scritti dall’IA?
+Al momento sì, per testi di almeno 300 parole in inglese. Prima di eseguire la verifica, devi selezionare la casella del controllo sulla scrittura con IA. La prima volta che lo fai, un modello da 630 MB verrà scaricato sul tuo dispositivo. Il testo resta sul tuo dispositivo dall’inizio alla fine.
+Troverà testi parafrasati o tradotti?
+Sì. Nel report, le sezioni parafrasate saranno mostrate con una linea tratteggiata. Per scoprire se il tuo testo è stato tradotto da una fonte in un’altra lingua, seleziona la casella delle copie tradotte. Questa ricerca viene eseguita localmente sul tuo dispositivo una volta al giorno, senza alcun costo per te.
+Denwix esegue controlli antiplagio anche su testi in italiano?
+Sì. Il testo in italiano, infatti, viene confrontato con Wikipedia in italiano.
+Quali tipi di file posso caricare per il controllo?
+È possibile effettuare un controllo antiplagio su documenti Word (.docx), OpenDocument (.odt), file HTML e file di testo (.txt).
+Posso incollare qui il testo?
+Certamente! Se non desideri caricare un documento, puoi copiare e incollare qui il testo.
+Che cosa significa la percentuale di similarità?
+Indica la parte del testo per la quale sono state trovate corrispondenze con altre fonti. Tuttavia, non significa che questa parte del testo sia stata plagiata.
+Che cosa significa la percentuale di originalità?
+Indica la parte del testo per la quale non è stata trovata alcuna corrispondenza con nessuna delle fonti utilizzate nel controllo.
+Qual è la differenza tra la sensibilità «Rigida», «Bilanciata» e «Ampia»?
+La modalità «Rigida» segnala anche brevi sequenze di parole in comune. La modalità «Bilanciata» è quella predefinita. La modalità «Ampia» mostra solo le corrispondenze più lunghe.
+Posso ignorare le virgolette nelle citazioni?
+Sì. Per ignorare il testo racchiuso tra virgolette, seleziona «Escludi il testo tra virgolette» prima di eseguire il controllo antiplagio.
+Posso vedere quali frasi del testo sono state plagiate?
+Sì. Le affermazioni nel testo che corrispondono alle affermazioni nelle fonti vengono evidenziate.
+Posso vedere le fonti plagiate?
+Puoi visualizzare le fonti facendo clic sui link forniti.
+Posso salvare i risultati?
+Sì. Puoi salvare i risultati in formato HTML o CSV. Ora puoi anche salvarli in formato PDF.
+Posso confrontare due documenti per vedere le parti in comune?
+Sì. Per confrontare i documenti, utilizza la modalità di Denwix dedicata al confronto dei testi.
+0% significa 100% di originalità?
+Non necessariamente. Significa soltanto che il testo non presentava corrispondenze nel database del controllo plagio di Denwix. Tuttavia, potrebbero esserci contenuti simili altrove.
+Posso utilizzare Denwix per controllare una tesi universitaria?
+Sì. È possibile controllare qualsiasi documento lungo, comprese tesi, relazioni e dissertazioni. Tuttavia, controlla prima manualmente le citazioni e i riferimenti bibliografici.
+Oltre a Wikipedia, quali altri siti cerca Denwix?
+È disponibile una ricerca web in tempo reale, tramite Google, a pagamento. Infine, si acquista con criptovaluta in un pacchetto di crediti.

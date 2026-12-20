@@ -1,0 +1,144 @@
+Détecteur de plagiat gratuit et privé: sans limite de mots.
+Vous avez un texte que vous aimeriez partager avec le monde entier? Qu’il s’agisse d’un article que vous avez rédigé pour l’école, d’un billet pour votre blog ou d’un document que vous avez écrit dans le cadre de votre travail, avant de le partager, passez-le au détecteur de plagiat pour voir s’il contient des passages plagiés.
+
+Vérifiez votre texte gratuitement et sans compte.
+Vous pouvez utiliser gratuitement et sans restriction le détecteur de plagiat de Denwix pour vérifier le texte de votre choix. De plus, aucune inscription, aucune limite quant au nombre de vérifications et aucune restriction concernant la longueur du texte. Il vous suffit de copier-coller le texte que vous souhaitez vérifier ou de téléverser un document pour commencer.
+Le détecteur de plagiat compare votre texte à d’autres textes de Wikipédia et à des articles scientifiques en libre accès afin de trouver des passages et des phrases similaires. Sur la base de cette comparaison, il vous montre les passages à vérifier.
+Que fait un détecteur de plagiat?
+Un détecteur de plagiat examine un texte que vous avez rédigé et le compare à des textes publiés antérieurement afin d’identifier les passages et les phrases similaires.
+Supposons que vous souhaitiez rédiger un article sur un aspect du travail à distance et y inclure une phrase particulière. Un détecteur de plagiat vous avertirait alors que cette phrase est similaire à une phrase d’un article Wikipédia consacré au même sujet et vous indiquerait cet article.
+Le détecteur de plagiat de Denwix compare votre texte à un index de Wikipédia en 6 langues:
+Anglais
+Espagnol
+Allemand
+Français
+Italien
+Arabe
+Il fournit des scores de similarité et d’originalité.
+Par ailleurs, pour vous aider à vérifier vous-même les résultats, il fournit également les articles Wikipédia et les liens web vers le texte similaire.
+Ce n’est pas parce qu’il existe une similarité entre votre texte et un article Wikipédia que vous avez plagié. En effet, il peut s’agir d’une expression ou d’une définition couramment utilisée, ou d’une citation.
+Pour vérifier le plagiat de votre texte à l’aide de Denwix.
+Accédez au site du détecteur de plagiat de Denwix. D’ailleurs, aucun téléchargement ni création de compte n’est nécessaire pour utiliser le site.
+À l’étape 2, vous avez deux possibilités. Vous pouvez copier votre texte et le coller dans la zone du site, ou sélectionner un document que vous avez enregistré dans l’un des formats suivants: «.odt », «.html », «.txt » ou «.docx ».
+Sélectionnez « Stricte », « Équilibrée » ou « Souple » pour régler la sensibilité de la recherche.
+Une fois la recherche terminée, vous verrez les résultats indiquant la similarité de votre texte avec les articles de Wikipédia ou les articles scientifiques.
+Pour exclure du texte de l’analyse, délimitez-le avec des guillemets et cochez l’option « Ignorer le texte entre guillemets ». Utilisez donc cette fonctionnalité pour les citations présentes dans votre document.
+4. Lancer l’analyse.
+Pour commencer l’analyse, cliquez sur le bouton « Vérifier le plagiat ».
+Le texte de votre document n’est pas transmis à un serveur. En effet, seuls des codes représentés par de courts nombres sont envoyés afin d’effectuer la recherche dans un index public construit à partir de Wikipédia.
+Une fois les correspondances potentielles identifiées, ces pages sont chargées pour terminer la comparaison.
+5. Analyser les résultats.
+Une fois l’analyse terminée, examinez les résultats afin de déterminer quelles parties de votre document sont similaires à d’autres documents. Chacun de ces documents est représenté par un lien. Cliquez ensuite sur le lien pour accéder à cette page et la comparer au document contenu dans votre rapport.
+6. Enregistrer le rapport.
+Pour enregistrer une copie de ce rapport afin de l’utiliser ultérieurement, cliquez sur « Télécharger le rapport » (HTML), sur « Télécharger les sources (CSV) » ou sur « Enregistrer en PDF ».
+Pourquoi utiliser le détecteur de plagiat gratuit de Denwix?
+D’autres prestataires limitent l’utilisation de leur service gratuit en imposant des limites de mots, en limitant le nombre de fois qu’un document peut être vérifié ou en demandant aux utilisateurs de créer un compte.
+Nous pensons que cela est injuste, surtout pour les étudiants qui doivent vérifier de longs documents, comme une thèse. Par conséquent, il n’y a aucune limite quant au nombre de mots d’un document que vous souhaitez vérifier ni quant au nombre de fois où il peut être vérifié.
+Un outil anti plagiat axé sur la confidentialité.
+La confidentialité compte, surtout pour un texte pas encore publié.
+Avec Denwix, le texte complet de votre document reste dans votre navigateur. Ainsi, de courts codes numériques extraits du texte sont envoyés à la base de données publique, où ils font l’objet d’une recherche. Les résultats éventuels sont chargés afin d’être comparés au document que vous vérifiez.
+Ce processus empêche donc la transmission et le stockage de l’intégralité de votre document sur un serveur.
+Six options linguistiques.
+Chaque langue a son propre index. Un texte en français est donc comparé à Wikipédia en français, un texte en italien à Wikipédia en italien.
+Les articles de l’index de Denwix sont disponibles en anglais, espagnol, allemand, italien, français et arabe.
+Cela est surtout utile aux personnes qui doivent utiliser des documents multilingues ou y faire référence.
+La possibilité de choisir.
+Contrairement aux autres détecteurs de plagiat, Denwix ne se contente pas de fournir un score: il donne aux utilisateurs la possibilité de consulter les documents et les phrases similaires aux leurs. Les utilisateurs peuvent aussi télécharger ces résultats.
+Par ailleurs, des comparaisons entre deux documents peuvent être effectuées afin de vérifier le niveau de similarité entre deux versions différentes d’un même document.
+Recherche web en temps réel.
+Au départ, l’outil de détection de plagiat de Denwix recherche gratuitement sur Wikipédia et dans des articles scientifiques en libre accès afin de les comparer à votre texte. Pour effectuer une recherche plus approfondie, les utilisateurs peuvent acheter un crédit en cryptomonnaie à utiliser avec Google Search.
+Elle est utile quand votre texte a pu être copié depuis un blog, un site d’actualité ou un autre site hors de Wikipédia.
+Exemple concret: le travail universitaire de Léa.
+Léa est étudiante en deuxième année d’université. Elle rédige actuellement un travail de recherche sur les énergies renouvelables.
+Son premier brouillon contient 1 850 mots.
+Avant de remettre son travail, Léa utilise le détecteur de plagiat de Denwix pour vérifier s’il contient du plagiat.
+Le premier résultat de la vérification de Léa est le suivant:
+Les exemples donnés sont uniquement illustratifs.
+Parmi ces quatre sources, Léa identifie ensuite trois cas de plagiat dans son article.
+Premièrement, Léa a utilisé presque mot pour mot une définition du paragraphe sur l’énergie solaire. Deuxièmement, deux phrases successives de l’article de Léa reprennent mot pour mot des phrases de l’une de ses sources. Troisièmement, dans deux autres sources, Léa a trouvé des explications du même concept utilisant les mêmes termes techniques qu’elle.
+Elle modifie alors les passages afin de supprimer le texte plagié et fournit les références des sources qu’elle a citées.
+Voici des exemples des modifications apportées par Léa:
+« Définition de l’énergie solaire utilisée précédemment » devient « L’énergie solaire désigne l’énergie que l’on tire du rayonnement du soleil, sous forme d’électricité ou de chaleur »
+« Première phrase utilisée précédemment » devient « Une façon de produire de l’énergie solaire consiste à utiliser des miroirs pour concentrer les rayons du soleil afin de chauffer l’eau et de produire de la vapeur à haute température »
+« Deuxième phrase utilisée précédemment » devient « Les miroirs suivent le soleil afin de maintenir le point focal sur l’eau »
+Léa est davantage satisfaite de ces derniers résultats, mais elle vérifiera tout de même les deux documents restants afin de contrôler chaque correspondance détectée.
+Ce cas illustre ainsi une façon d’utiliser un détecteur de plagiat pour améliorer son écriture. L’objectif final devrait être de rédiger un texte personnel, d’une longueur appropriée, correctement référencé et grammaticalement correct.
+Denwix comparé aux vérificateurs de plagiat gratuits traditionnels.
+Les services proposés par les différents vérificateurs de plagiat présentent des différences. Certains, par exemple, limitent le nombre de vérifications pouvant être effectuées. D’autres, en revanche, refusent de fournir des résultats tant que l’utilisateur ne s’est pas inscrit et connecté à leur site.
+Vous trouverez ci-dessous une comparaison entre Denwix et les vérificateurs de plagiat gratuits traditionnels.
+Bien que les fonctionnalités puissent varier, Denwix permet aux utilisateurs d’effectuer autant de vérifications qu’ils le souhaitent, sans limite de mots ni restriction quant au moment où les vérifications peuvent être effectuées.
+La version gratuite de Denwix utilise un index de Wikipédia dans 6 langues, ainsi que des articles scientifiques en libre accès, pour effectuer une recherche. Par conséquent, elle ne recherche pas toutes les informations publiques disponibles sur Internet.
+Toutefois, une recherche plus approfondie peut être effectuée avec la version payante de l’application.
+Des habitudes pour garder un texte original.
+Le plagiat est susceptible de se produire pour plusieurs raisons. L’une d’elles peut être, par exemple, une mauvaise compréhension du sujet traité.
+Pour éviter de plagier des définitions, donnez un exemple de la façon dont vous expliqueriez la définition à quelqu’un qui n’en a jamais entendu parler auparavant.
+Prenez aussi vos propres notes au cours du processus de recherche afin de différencier les idées et opinions d’autrui des vôtres.
+Citez toujours la source d’une citation que vous reprenez.
+Pour vraiment comprendre l’idée exprimée, vous devriez également la reformuler en utilisant une formulation et une structure de phrase différentes.
+Après avoir utilisé le vérificateur de plagiat...
+...vous devriez relire votre travail afin de le modifier.
+En effet, le détecteur de plagiat identifiera les passages similaires dans le texte que vous vérifiez. Cependant, il vous appartiendra de déterminer si les passages en question contiennent des arguments logiques et des explications correctes pour étayer vos arguments.
+Erreurs commises par les utilisateurs de vérificateurs de plagiat.
+Malgré l’utilisation d’un vérificateur de plagiat efficace, certains utilisateurs interprètent encore mal les résultats pour les raisons suivantes:
+1. Présumer la présence de plagiat.
+Ce n’est pas parce qu’une phrase est formulée de manière similaire dans plusieurs sources qu’elle est nécessairement plagiée.
+2. Se concentrer sur le score de similarité.
+Ce n’est pas parce que le score de similarité est faible que les passages en question sont clairs et logiques. Vous devriez donc aussi évaluer la qualité des preuves fournies à l’appui.
+3. Négliger de citer les sources.
+Ce n’est pas parce qu’un passage est paraphrasé qu’il est acceptable de l’utiliser sans mentionner l’auteur original.
+4. Supposer que Wikipédia constitue l’ensemble du domaine public.
+Ce n’est pas parce qu’un concept particulier n’est pas mentionné sur Wikipédia dans une langue donnée que l’article n’existe pas ailleurs.
+5. Mal paraphraser.
+Par exemple, le simple fait de modifier l’ordre des mots d’une phrase ne garantit pas que l’idée est différente de celle de l’original.
+6. Ne pas répéter la vérification.
+Vous devriez donc répéter la vérification afin d’évaluer les modifications que vous avez apportées aux passages signalés comme plagiés.
+
+FAQ: Détecteur de plagiat.
+Qu’est-ce qu’un détecteur de plagiat?
+Il s’agit d’un programme qui compare un texte donné à des textes déjà publiés afin d’identifier les similitudes.
+Le détecteur de plagiat de Denwix est-il gratuit?
+Oui, car les utilisateurs n’ont pas besoin de payer ni de créer un compte pour utiliser le service.
+Existe-t-il une limite maximale à la longueur du texte que je peux vérifier?
+Non. Il n’existe aucune restriction concernant la longueur du texte que vous souhaitez vérifier.
+Les utilisateurs doivent-ils posséder un compte pour utiliser le détecteur de plagiat?
+Non. Les utilisateurs n’ont pas besoin de créer un compte pour utiliser le détecteur de plagiat.
+Existe-t-il une limite au nombre de vérifications que je peux effectuer en une journée?
+Il n’existe aucune restriction concernant le nombre de vérifications que les utilisateurs peuvent effectuer au cours d’une journée donnée.
+Quelles langues le détecteur prend-il en charge?
+Le détecteur prend actuellement en charge l’anglais, l’espagnol, l’allemand, le français, l’italien et l’arabe.
+Quels types de fichiers peuvent être vérifiés?
+Le détecteur accepte les documents Word (.docx), OpenDocument (.odt), les fichiers texte (.txt) et HTML.
+Puis-je vérifier un texte simplement en le collant dans le détecteur?
+Oui.
+Que signifie le score de similarité?
+Le détecteur de plagiat indique la part de votre texte qui correspond à des articles de l’index. Un score plus élevé ne signifie pas nécessairement qu’il y a du plagiat dans le texte.
+Que signifie le score d’originalité?
+Il indique la part de votre texte qui n’a été trouvée nulle part dans l’index.
+Le vérificateur de plagiat enregistre-t-il mon texte?
+Non, car le texte reste dans votre navigateur. De courts codes numériques extraits du texte sont comparés à une base de données afin de retrouver les doublons.
+Mon document est-il transféré vers un serveur?
+Non. Seuls de courts codes numériques servent à chercher des correspondances; le texte reste chez vous.
+Puis-je utiliser cet outil anti plagiat pour vérifier ma thèse universitaire?
+Oui. D’abord, collez votre thèse ou joignez un fichier, puis lancez la vérification.
+Puis-je utiliser l’outil pour vérifier un article de blog?
+Oui. Les utilisateurs peuvent vérifier un article de blog avant sa publication afin de le comparer à Wikipédia, ou au Web entier avec l’option payante.
+Puis-je ignorer les citations?
+Oui. Pour cela, cochez l’option qui ignore le texte placé entre guillemets.
+Quelles sont les différences entre les modes « Stricte », « Équilibrée » et « Souple »?
+« Stricte » signale même de courtes suites de mots communs, « Équilibrée » est le réglage par défaut et « Souple » ne montre que les correspondances plus longues.
+Pouvez-vous voir les sources des passages similaires?
+Oui, chacun de ces passages est lié au site sur lequel il est publié.
+Comment les passages similaires de mon texte sont-ils identifiés?
+Ils sont mis en évidence et des phrases comparatives sont fournies par le vérificateur de plagiat.
+Puis-je enregistrer les résultats?
+Vous pouvez enregistrer les résultats au format HTML, CSV ou PDF afin de les partager avec d’autres personnes.
+Cet outil détectera-t-il les textes créés par une IA?
+Pour le moment, oui, pour les textes en anglais d’au moins 300 mots. Avant d’effectuer la vérification, vous devez cocher la case correspondant à l’écriture par IA. La première fois que vous le faites, votre navigateur téléchargera un fichier de 630 Mo qu’il conservera. Votre texte reste sur votre appareil du début à la fin.
+Trouvera-t-il les textes paraphrasés ou traduits?
+Oui. Dans le rapport, les sections paraphrasées seront indiquées par une ligne discontinue. Pour savoir si votre texte a été traduit d’une source dans une autre langue, cochez la case correspondant aux copies traduites. Cette recherche est effectuée gratuitement sur votre ordinateur une fois par jour.
+À quoi sert le mode de comparaison de deux textes?
+Pour utiliser ce mode, vous devez d’abord coller deux textes différents; les parties similaires des deux textes seront alors mises en évidence.
+La recherche sur le Web est-elle gratuite?
+Non. Cette fonctionnalité s’achète en cryptomonnaie. Elle cherche jusqu’à dix phrases de votre texte sur Google, pour un crédit par vérification.
+Un résultat de similarité de 0 % signifie-t-il que mon travail est exempt de plagiat?
+Non. Un résultat de similarité de 0 % signifie simplement qu’au moment de la recherche, le détecteur de plagiat n’a pas pu identifier de texte similaire dans sa base de données. Pour obtenir un résultat plus précis concernant l’originalité de votre travail, il est également recommandé de citer vos références et de relire votre travail.

@@ -1,0 +1,34 @@
+name: Page audio (ElevenLabs + clean)
+on:
+  workflow_dispatch:
+    inputs:
+      slug: { description: "page slug (text in pageaudio/text/<slug>/)", required: true, default: "plagiarism-checker" }
+      ver: { description: "file version", required: true, default: "v3" }
+permissions:
+  contents: read
+jobs:
+  audio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.12" }
+      - name: Tools
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+          python -m pip install -q uv
+          python -m uv tool install --force "remove-ai-watermarks[audio,audio-detect]"
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
+      - name: Text to speech
+        env: { EL_KEY: "${{ secrets.ELEVENLABS_KEY }}" }
+        run: node pageaudio/gen.mjs "${{ inputs.slug }}"
+      - name: Join, clean, tag
+        run: python pageaudio/build.py "${{ inputs.slug }}" "${{ inputs.ver }}"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: page-audio-${{ inputs.slug }}
+          path: pageaudio/final/
+          retention-days: 7

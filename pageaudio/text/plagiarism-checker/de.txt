@@ -1,0 +1,155 @@
+Kostenloser und privater Plagiat Checker: ohne Wortlimit.
+Vor der Veröffentlichung eines Artikels oder einer Arbeit empfiehlt es sich, stets einen Plagiat Checker zu verwenden, um zu überprüfen, dass der Text kein plagiiertes Material enthält. Der Plagiat Checker von Denwix ist zudem online verfügbar und einfach zu bedienen.
+
+Kostenlose Plagiatsprüfung direkt im Browser.
+Sobald die Prüfung abgeschlossen ist, werden Ihnen die Abschnitte Ihres Textes angezeigt, die mit Wikipedia-Artikeln oder Fachartikeln übereinstimmen, zusammen mit den betreffenden Sätzen.
+Zu den Nutzern dieser Website gehören Studenten, Autoren und Redakteure. Die einfache und benutzerfreundliche Anwendung ermöglicht es, Texte oder Dokumente in verschiedenen Formaten auf Plagiate zu prüfen. Der Text verbleibt dabei auf Ihrem Gerät.
+Was macht ein Plagiat Checker?
+Um festzustellen, ob ein bestimmter Text plagiiertes Material enthält, vergleicht ein Prüfer den Text mit anderen zuvor veröffentlichten Materialien.
+Auf Grundlage des Prüfergebnisses obliegt es dem Nutzer zu entscheiden, ob die im Text festgestellte Ähnlichkeit ein Plagiat darstellt. Einige Ähnlichkeiten können nämlich durch die Verwendung von Zitaten, die Definition feststehender Begriffe oder allgemein bekannte Aussagen erklärt werden.
+Der Denwix-Plagiatsprüfer vergleicht den von Ihnen eingegebenen Text mit einem Wikipedia-Index in sechs Sprachen: Englisch, Spanisch, Deutsch, Französisch, Italienisch und Arabisch. Außerdem vergleicht er Ihren Text mit frei verfügbaren wissenschaftlichen Artikeln.
+Es werden zwei Werte angegeben:
+Ähnlichkeitswert: Gibt den Anteil der sich überschneidenden Inhalte in Ihrer Arbeit im Vergleich zu anderen Arbeiten an.
+Originalitätswert: Gibt den Anteil der Inhalte in Ihrer Arbeit an, der in anderen Arbeiten nicht gefunden werden konnte.
+Zusammen mit diesen Werten erhalten Sie außerdem eine Liste relevanter Quellen.
+Der Plagiatsprüfer hebt Abschnitte Ihrer Arbeit hervor, die bearbeitet werden müssen, um Plagiate zu entfernen.
+Dies ist deshalb deutlich effektiver, als anhand eines Wertes zu bestimmen, welche Teile Ihrer Arbeit bearbeitet werden müssen.
+So verwenden Sie den Plagiat Checker.
+Der Plagiatsprüfer von Denwix ist sehr einfach zu bedienen. Sie müssen dafür weder ein Konto erstellen noch Software herunterladen, um ihn zu verwenden.
+Rufen Sie die Website des Denwix-Plagiatsprüfers auf, um den Prüfer zu verwenden.
+Wählen Sie dann aus, wie Sie den zu prüfenden Text eingeben möchten. Sie können den Text kopieren und einfügen oder ein Dokument in einem der folgenden Formate öffnen und hochladen: DOCX, ODT, TXT oder HTML.
+Wählen Sie „Streng“, „Ausgewogen“ oder „Locker“, um die Empfindlichkeitsstufe der Suche festzulegen.
+Schließen Sie anschließend Text in Anführungszeichen bei Bedarf mithilfe dieser Funktion von der Suche aus.
+Wenn Sie auf „Auf Plagiat prüfen“ klicken, durchsucht der Denwix-Plagiatsprüfer Wikipedia sowie frei verfügbare Fachartikel und vergleicht Ihren Text mit den dort vorhandenen Artikeln.
+Sehen Sie sich nach Abschluss der Suche die Ähnlichkeits- und Originalitätswerte an, um eine Vorstellung davon zu bekommen, welche Abschnitte Ihres Textes kopiert wurden.
+Bearbeiten Sie danach diese Abschnitte, um Plagiate zu korrigieren, und geben Sie das entsprechende Zitat an.
+Sie können die Ergebnisse speichern, indem Sie entweder auf „Bericht herunterladen“ oder auf „Quellen herunterladen (CSV)“ klicken, um jeweils eine HTML- oder CSV-Datei zu erhalten, oder auf „Als PDF speichern“.
+Sie möchten zwei eigene Texte vergleichen statt mit Wikipedia? Dafür gibt es den Modus „Zwei Texte vergleichen“.
+Um diese Funktion optimal zu nutzen, können Sie zum Beispiel zwei Versionen desselben Dokuments vergleichen, um zu sehen, wie viel die beiden Versionen gemeinsam haben.
+Warum eine kostenlose Plagiatsprüfung nutzen?
+Beim Schreiben ist Zeit oft knapp. Das Letzte, was Sie vor der Abgabe eines Dokuments feststellen möchten, ist, dass es plagiierten Text enthält.
+Im Gegensatz zu anderen kostenlosen Plagiatsprüfern hat Denwix keine künstlichen Beschränkungen für die Länge des zu prüfenden Textes. Sie können außerdem beliebig viele Dokumente ohne Einschränkung prüfen.
+Keine Registrierung oder Wortbegrenzungen.
+Viele kostenlose Online-Websites beschränken die Anzahl der Male, die ein Nutzer ihren Dienst verwenden kann, oder begrenzen die Länge der Texteingabe des Nutzers. Bei Denwix ist das nicht so: Hier ist die Online-Plagiatsprüfung kostenlos und ohne Limit. Für die Nutzung der Website sind außerdem weder eine Registrierung noch ein E-Mail-Konto erforderlich.
+Sie können außerdem beliebig lange und umfangreiche Texte verarbeiten.
+Datenschutz und Sicherheit.
+Nutzer sind möglicherweise zu Recht vorsichtig, wenn sie unbearbeitete und unveröffentlichte Texte an Server-Websites senden.
+Mit Denwix können Nutzer die Plagiatsprüfung jedoch direkt in ihrem Browser durchführen. Daher wird kein Text an einen Server gesendet.
+Das bedeutet, dass Ihr gesamter Text zur Überprüfung nicht an einen externen Server übertragen wird. Dies erhöht folglich das Maß an Privatsphäre.
+Mehrsprachiger Index.
+Der Plagiat Checker von Denwix verfügt derzeit über mehrsprachige Indizes in den folgenden Sprachen: Englisch, Spanisch, Deutsch, Französisch, Italienisch und Arabisch.
+Schreiben Sie in einer anderen Sprache als diesen sechs, findet der Prüfer keine Treffer. Ein Wert von 0 % sagt dann nichts über die Originalität aus.
+„Live“-Websuche.
+Wenn Sie eine Suche über Wikipedia hinaus durchführen möchten, bietet Denwix gegen eine Gebühr innerhalb des Umfangs eines Krypto-Guthabenpakets eine „Live“-Websuche an. Mithilfe der Websuchinfrastruktur von Google würde diese möglicherweise auch ähnlichen Text auf anderen Webseiten identifizieren. Dabei werden bis zu zehn Sätze Ihres Textes bei Google gesucht.
+Die standardmäßige Plagiatsprüfung bleibt jedoch immer kostenlos. Um daher die Übereinstimmung Ihres Textes mit der Wikipedia-Datenbank zu prüfen, müssen Sie diese zusätzliche Funktion nicht erwerben.
+Beispiel.
+Anna lernt Deutsch und schreibt eine Arbeit über die Entwicklung der deutschen Sprache.
+Sie hat zuvor eine 1.200 Wörter lange Version dieser Arbeit verfasst und möchte vor der Abgabe prüfen, ob sie übermäßig lange, wörtliche Formulierungen enthält.
+Sie verwendet deshalb den Plagiat Checker von Denwix und fügt ihre gesamte Arbeit ein. Mit der Einstellung „Ausgewogen“ startet sie dann eine Prüfung.
+Das Ergebnis lautet wie folgt:
+Textlänge: 1.200 Wörter
+Ähnlichkeit: 12 %
+Originalität: 88 %
+Identifizierte Quellen: 4
+Verdächtige Sätze: 7
+Anna öffnet danach jede der vier Quellen, um die hervorgehobenen Textstellen zu überprüfen.
+Zunächst gibt es ein Problem mit der Wortwahl und der Syntax, da zwei aufeinanderfolgende Sätze in Annas Arbeit mit einem Satzpaar in einer Online-Enzyklopädie übereinstimmen. Sie überarbeitet jeden dieser Sätze, um andere Formulierungen für die Idee zu finden und das Plagiat zu beseitigen.
+Zweitens hat sie es versäumt, eine Definition zu zitieren, die sie in ihre Arbeit aufgenommen hatte. Um dies zu korrigieren, fügt sie die Definition daher in Anführungszeichen in ihre Arbeit ein und nennt die Quelle.
+Das letzte Problem betrifft zwei Sätze mit allgemeinen Definitionen technischer Begriffe. Diese lässt sie stehen, weil sich solche Definitionen kaum anders formulieren lassen.
+Nach diesen Überarbeitungen führt Anna eine zweite Plagiatsprüfung durch.
+Die neuen Ergebnisse lauten:
+Textlänge: 1.215 Wörter
+Ähnlichkeit: 4 %
+Originalität: 96 %
+Identifizierte Quellen: 2
+Verdächtige Sätze: 2
+In diesem Beispiel hat die Verwendung des Plagiat Checkers also den Ähnlichkeitswert gesenkt und die Originalität von Annas Arbeit erhöht.
+Denwix-Plagiatsprüfer im Vergleich zu kostenlosen Prüfprogrammen.
+Kostenlose Plagiatsprüfer unterscheiden sich in den angebotenen Funktionen. Einige prüfen zum Beispiel nur einen kurzen Absatz. Andere erlauben es den Benutzern jedoch nicht, mehrere Quellen zu vergleichen.
+Die folgende Tabelle vergleicht Denwix mit derzeit verfügbaren kostenlosen Prüfprogrammen.
+Ein wichtiger Aspekt, der bei der Interpretation einer Plagiatsprüfung berücksichtigt werden sollte, ist die Frage, welche Datenbank für den Vergleich verwendet wird. Ein Prüfprogramm mit einer Datenbank akademischer Texte kann nämlich mehr Plagiate identifizieren als eines mit einer Wikipedia-Datenbank.
+Daher müssen Benutzer auch beurteilen, welche Arten von Quellen vom Prüfprogramm überprüft werden.
+So bleibt Ihr Text original.
+Bei der Erstellung eines Textes gibt es mehrere Schritte, die Sie umsetzen können, um die Wahrscheinlichkeit eines Plagiats zu minimieren.
+Einige dieser Schritte sind:
+1. Nach dem Verständnis der Quelle schreiben
+Lesen Sie zunächst den gesamten Quelltext. Schließen Sie anschließend die Quelle und schreiben Sie eine Zusammenfassung, in der Sie die Hauptidee erklären.
+Auf diese Weise ist es weniger wahrscheinlich, dass Sie dieselbe Satzstruktur wie im Text übernehmen.
+2. Direkt zitieren
+Kennzeichnen Sie ein direktes Zitat, um anzugeben, dass Sie den Satz wörtlich übernommen haben, und nennen Sie die Quelle des Zitats.
+3. Eine Quellenliste führen
+Speichern Sie außerdem die URLs und andere Informationen zu jeder verwendeten Quelle, um die Erstellung eines Literaturverzeichnisses zu erleichtern.
+4. Keine fremden Gliederungen verwenden
+Verwenden Sie einen anderen Aufsatz als Beispiel oder Orientierung, entwickeln Sie jedoch Ihre eigene Struktur und Reihenfolge der Ideen für Ihren Aufsatz.
+5. Vor der Abgabe prüfen
+Führen Sie eine Plagiatsprüfung durch, insbesondere bevor Sie ein Dokument abgeben oder veröffentlichen.
+6. Verschiedene Quellen verwenden
+Stützen Sie Ihre Schlussfolgerung nicht nur auf eine einzige Quelle.
+7. Die eigene Arbeit überarbeiten
+Kein Programm prüft, ob Ihre Erklärung inhaltlich stimmt. Lesen Sie den Text deshalb selbst noch einmal gründlich, auch auf Tippfehler.
+Häufige Fehler bei der Plagiatsprüfung.
+Selbst bei der Verwendung des besten Plagiat Checkers können bei einigen Benutzern die folgenden Probleme auftreten.
+1. Annahme, dass ein hoher Ähnlichkeitswert auf Plagiat hindeutet
+Ähnlichkeitswerte weisen nicht unbedingt auf ein Plagiat hin. Hohe Werte können nämlich durch allgemeine Formulierungen und Definitionen verursacht werden, die in Ihrem akademischen Diskurs verwendet werden.
+2. Ein niedriger Ähnlichkeitswert als Garantie für Originalität
+Nur weil Ihr Wert niedrig ist, bedeutet das nicht, dass Ihre Arbeit kein Plagiat enthält. Einige Quellen wurden möglicherweise nicht indexiert und würden daher in den Ergebnissen des Plagiatsprüfers nicht erscheinen.
+3. Fokus auf den Wert statt auf die Quellen
+Sehen Sie sich deshalb immer die aufgeführten Quellen an, um die Teile Ihrer Arbeit zu identifizieren, die möglicherweise einer weiteren Analyse bedürfen.
+4. Ideen aus fremden Quellen nicht zitieren
+Nur weil Sie einen Satz paraphrasiert haben, bedeutet das nicht, dass die darin ausgedrückte Idee nicht die Idee einer anderen Person ist und daher nicht zitiert werden muss.
+5. Die falsche Empfindlichkeitsstufe verwenden
+Verwenden Sie die Empfindlichkeitsstufe „Streng“, um vor der Abgabe eine gründliche Analyse Ihrer Arbeit durchzuführen. Die Empfindlichkeitsstufe „Ausgewogen“ ist jedoch für die meisten akademischen Texte geeignet.
+6. Sich auf ein einziges Werkzeug verlassen
+Kein Plagiat Checker analysiert alle Veröffentlichungen und Webseiten vollständig. Um die Ergebnisse des Prüfprogramms zu überprüfen, sollten Sie daher die Quellen selbst überwachen und analysieren.
+7. Die Live-Websuche mit der kostenlosen Plagiatsprüfung verwechseln
+Derzeit durchsucht die Plagiatsprüfung Wikipedia und frei verfügbare Fachartikel, um sie mit Ihrem Text zu vergleichen. Um den Rest des Internets zu durchsuchen, müssten Sie bezahlen.
+
+Häufig gestellte Fragen.
+Ist die Verwendung des Denwix-Plagiatsprüfers kostenlos?
+Ja. Der Plagiat Checker kann vollständig kostenlos verwendet werden.
+Gibt es eine Wortbegrenzung?
+Nein. Sie können Texte jeder Länge, einschließlich sehr langer Dokumente, überprüfen.
+Muss ich ein Konto erstellen?
+Nein, ein Konto ist nicht erforderlich. Sie müssen außerdem nicht einmal eine E-Mail-Adresse angeben. Sie können den Plagiat Checker also direkt über Ihren Webbrowser verwenden.
+Wie oft kann ich das Prüfwerkzeug verwenden?
+Sie können es so oft verwenden, wie Sie möchten.
+Ist die Online-Plagiatsprüfung kostenlos und ohne Anmeldung?
+Ja. Sie öffnen die Seite und prüfen sofort, ohne Konto und ohne Tageslimit.
+Wird mein Text auf einem Server gespeichert?
+Nein. Das Tool funktioniert nämlich über Ihren Webbrowser und lädt Ihren Text nicht auf einen Server hoch.
+Mit welcher Datenbank vergleicht der Plagiatsprüfer meinen Text?
+Ihr Text wird mit Wikipedia in der Sprache Ihres Textes sowie mit Artikeln aus OpenAlex, PubMed Central und Europe PMC verglichen. Sechs Sprachen sind verfügbar.
+Erkennt der Plagiatsprüfer von KI generierte Texte?
+Ja, bei englischen Texten mit einer Länge von 300 Wörtern oder mehr. Aktivieren Sie vor der Prüfung das Kontrollkästchen für die KI-Prüfung. Wenn Sie dies zum ersten Mal tun, wird eine 630 MB große Datei auf Ihren Computer heruntergeladen. Ihr Text wird nicht an Denwix gesendet.
+Findet er umformulierte oder übersetzte Texte?
+Ja, der Bericht zeigt umformulierte Abschnitte des Textes mit einer gepunkteten Linie an. Um zu prüfen, ob Ihr Text aus einer anderen Sprache übersetzt wurde, aktivieren Sie das Kontrollkästchen, um Übersetzungen in die Suche einzubeziehen. Diese Suche wird einmal täglich kostenlos auf Ihrem Computer durchgeführt.
+Welche Sprachen werden unterstützt?
+Englisch, Spanisch, Deutsch, Französisch, Italienisch und Arabisch.
+Welche Dateitypen kann ich überprüfen?
+Sie können DOCX-, ODT-, TXT- oder HTML-Dateien überprüfen.
+Wo sollte mein Text eingefügt werden, um überprüft zu werden?
+Kopieren Sie ihn einfach und fügen Sie ihn dann in das Feld auf der Website ein.
+Was bedeutet Ähnlichkeit?
+Dies zeigt, wie ähnlich Ihr Text anderen Texten ist. Sie sollten deshalb Texte mit einem hohen Ähnlichkeitswert analysieren, um sie zu bearbeiten und sicherzustellen, dass sie nicht plagiiert sind.
+Was bedeutet Originalität?
+Die Originalitätswerte zeigen, wie viel von Ihrem Text nicht in anderen Texten vorkommt.
+Garantiert ein Ähnlichkeitswert von 0 %, dass mein Text original ist?
+Nein. Ein Ähnlichkeitswert von 0 % bedeutet, dass es unter den für den Index verwendeten Texten keine Ähnlichkeiten mit Ihrem Text gab. Um sicherzugehen, dass eine bestimmte Passage in Ihrem Text original ist, müssten Sie daher andere Quellen konsultieren.
+Was bedeuten die Einstellungen „Streng“, „Ausgewogen“ und „Locker“?
+Diese bestimmen den Grad der Gründlichkeit der Plagiatsprüfung. „Streng“ meldet schon kurze gemeinsame Wortfolgen, „Ausgewogen“ ist die Standardeinstellung, und „Locker“ zeigt nur längere Übereinstimmungen.
+Kann ich bestimmte Textstellen von der Prüfung ausschließen?
+Ja. Um einen bestimmten Text von der Prüfung auszuschließen, können Sie ihn in Anführungszeichen setzen und die Option „Text in Anführungszeichen auslassen“ aktivieren.
+Werden die gefundenen Quellen aufgelistet?
+Ja. Der Plagiat Checker listet die Quellen auf, die Ihrem Text ähneln, und verknüpft sie mit der Originalquelle.
+Hebt das Tool die ähnlichen Passagen hervor?
+Ja. Ähnliche Passagen werden hervorgehoben und in den Ergebnissen der Prüfung aufgelistet.
+Kann ich eine Kopie des Berichts erhalten?
+Ja. Sie können den Bericht als HTML-Datei oder als PDF speichern. Außerdem können Sie eine Liste der gefundenen Quellen im CSV-Format speichern.
+Kann ich zwei Texte vergleichen?
+Ja. Der Modus „Zwei Texte vergleichen“ ermöglicht es Benutzern, zwei Texte in einer geteilten Ansicht auf dem Bildschirm zu platzieren. Diese Funktion kann beispielsweise nützlich sein, um verschiedene Varianten desselben Artikels zu vergleichen.
+Darf ich Denwix auch zur Überprüfung meiner wissenschaftlichen Arbeiten verwenden?
+Ja, Sie können den Denwix-Plagiatsprüfer verwenden, um jeden beliebigen Text zu prüfen, einschließlich Arbeiten, die Sie für die Schule geschrieben haben. Die kostenlose Version von Denwix vergleicht den von Ihnen eingegebenen Text mit Texten aus Wikipedia und aus frei verfügbaren Fachartikeln und ist daher möglicherweise nicht für die Prüfung wissenschaftlicher Arbeiten geeignet.
+Was ist die Live-Websuche?
+Die „Live-Websuche“ ist jedoch eine kostenpflichtige Funktion. Sobald Sie ein Krypto-Guthabenpaket gekauft haben, können Sie die Suchmaschine von Google verwenden, um eine Plagiatsprüfung Ihres Textes durchzuführen. Pro Prüfung werden dabei bis zu zehn Sätze aus Ihrem Text bei Google gesucht. Das kostet ein Guthaben.
+Wie kann ich Plagiate vermeiden?
+Um Plagiate zu vermeiden, kopieren Sie die Arbeit einer anderen Person nicht wortwörtlich. Wenn Sie die Idee oder den Ausdruck einer anderen Person übernehmen müssen, achten Sie darauf, dieser Person die gebührende Anerkennung zu geben. Überprüfen Sie anschließend Ihr Dokument ebenfalls mit einem Plagiatsprüfer, um sicherzugehen.

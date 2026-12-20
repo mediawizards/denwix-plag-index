@@ -1,0 +1,128 @@
+Detector de plagio: gratis y sin límite de palabras.
+Con este detector de plagio puedes comprobar el nivel de originalidad del texto que has escrito para ver si hay partes que coinciden con otros contenidos textuales.
+
+Un detector de plagio gratis y sin registro.
+Puedes utilizar el detector de plagio online de Denwix, gratis, para obtener resultados sin límite y sin ninguna restricción en el número de palabras del texto que introduzcas. También puedes adjuntar un archivo para comprobarlo.
+Además, la herramienta compara el texto que introduces con un índice de Wikipedia en seis idiomas y con artículos científicos de acceso abierto. Por lo tanto, para ayudarte a determinar qué cambios necesitas hacer en tu texto, puedes ver la oración en contexto.
+Lo que hace un detector de plagio es buscar frases similares en otros contenidos de internet y mostrarte esos resultados.
+Supongamos que escribiste un artículo de 800 palabras sobre el tema de la alimentación «saludable». El detector identificaría que una frase concreta del artículo es similar a una frase de otro artículo sobre el mismo tema.
+El detector de plagio de Denwix proporciona dos conjuntos de resultados:
+Porcentaje de similitud: representa la cantidad de texto de tu escrito que coincide con el texto de las fuentes.
+Porcentaje de originalidad: representa la cantidad de texto que no coincide con ninguna de las fuentes.
+También se te proporcionan las fuentes utilizadas, las frases de tu escrito que son similares a las fuentes y los pasajes de texto de las fuentes.
+El hecho de que una frase de un escrito sea similar a una frase de otra fuente no significa que haya ocurrido plagio. Puede tratarse de una expresión común, un nombre o un término técnico que todo el mundo usa igual.
+Para comprobar si hay plagio, debes considerar los resultados de la comprobación y editar la frase del escrito que más se parezca a la frase de la fuente.
+Cómo comprobar si hay plagio en tu escrito.
+Comprobar si hay plagio en un escrito utilizando esta herramienta no lleva mucho tiempo. Esto se debe a que es una aplicación basada en la web.
+Ve al sitio web de la aplicación y elige «Detector de plagio». Además, no es necesario registrarse ni iniciar sesión.
+Pega el texto en el cuadro o carga un archivo con extensión «.docx», «.odt», «.txt» o «.html».
+Selecciona «Estricta» si quieres que la comprobación sea detallada, o «Flexible» para una comprobación menos detallada.
+Si tu escrito incluye citas directas, marca la casilla para ignorar esos pasajes de texto.
+Cuando hayas terminado, haz clic en «Revisar plagio» para iniciar la búsqueda.
+Revisa los porcentajes de similitud y originalidad de los resultados para obtener una idea aproximada de qué parte de tu texto coincide con otras fuentes.
+Después, revisa las coincidencias y lee los pasajes que se hayan resaltado en tu texto.
+Edita el documento: reescribe con tus palabras los fragmentos copiados o cítalos correctamente.
+Haz clic en «Descargar informe», «Descargar fuentes (CSV)» o «Guardar como PDF» para guardar los resultados.
+Para comparar dos versiones del mismo documento, utiliza el modo «comparar dos textos».
+¿Qué diferencia a un detector de plagio gratis de otro?
+Las versiones gratuitas suelen establecer límites estrictos en el número de palabras que un usuario puede comprobar. Otras incluso restringen el número de veces que un usuario puede utilizar el servicio en un período determinado.
+Sin embargo, Denwix no impone ninguna de estas restricciones en su detector de plagio gratuito. Los usuarios pueden utilizar el servicio durante el tiempo que quieran y con la frecuencia que deseen.
+La privacidad se gestiona bastante bien en este caso, ya que la comparación se realiza en tu navegador. Ninguna parte de tu documento se envía a un servidor. En su lugar, se generan códigos numéricos que se utilizan para buscar el texto de tu documento en un índice disponible públicamente. Después, solo se descargan los artículos que coinciden y se comparan con tu texto.
+En resumen, el proceso es similar a generar un hash para un archivo y buscarlo en una base de datos disponible públicamente para comprobar si hay duplicación.
+Comparación en 6 idiomas.
+Para aumentar la flexibilidad al buscar terminología diferente en distintos idiomas, la herramienta utiliza Wikipedia para buscar en los siguientes idiomas:
+Inglés, español, alemán, francés, italiano y árabe.
+Supongamos que estás redactando tu tarea en español sobre inteligencia artificial: la herramienta la compara con la Wikipedia en español. Si escribes en alemán, usa la Wikipedia en alemán, y así con cada idioma.
+Dado que la herramienta utiliza artículos de Wikipedia y artículos científicos abiertos para hacer la comparación, los resultados están limitados a esas fuentes.
+En el detector de plagio, el nivel de sensibilidad se puede ajustar para permitir un mayor control sobre el tipo de coincidencias identificadas. Tienes las siguientes opciones:
+Estricta: para identificar coincidencias utilizando criterios más restrictivos.
+Equilibrada: para identificar coincidencias utilizando criterios menos restrictivos.
+Flexible: para identificar coincidencias utilizando criterios interpretados de la manera más liberal.
+Al comprobar un documento académico para identificar posibles plagios, es posible que primero quieras realizar una comprobación equilibrada para identificar las coincidencias más relevantes y, posteriormente, realizar otra comprobación utilizando un nivel de sensibilidad más alto o más bajo, según corresponda.
+También puedes excluir el texto entre comillas, de modo que las citas directas bien marcadas no cuenten en tu porcentaje. Así el resultado refleja lo que escribiste tú.
+¿Qué es una búsqueda web en vivo?
+Si necesitas realizar una búsqueda en páginas web distintas de las incluidas en Wikipedia, Denwix ofrece un servicio de búsqueda web en vivo por una pequeña tarifa. Para ello, Denwix realiza la búsqueda con Google. Se paga una sola vez con criptomonedas (USDT o Binance Pay) como un paquete de créditos que dura 12 meses.
+Veamos un ejemplo.
+Laura está redactando un informe de 1500 palabras sobre energías renovables y quiere comprobar si contiene plagio antes de entregarlo. El comprobador de plagio de Denwix no tiene límite de palabras, así que Laura puede revisar el informe completo de una sola vez.
+Para el primer análisis, Laura pega las 1500 palabras en el comprobador de plagio, activa la función para excluir el texto entre comillas y establece la sensibilidad en equilibrada. Unos segundos después, el informe muestra un 12 % de similitud y un 88 % de originalidad. También se identifican y enumeran tres fragmentos potencialmente plagiados.
+El primero es una definición que se parece mucho a la del artículo de Wikipedia sobre la energía solar. Los otros dos son una afirmación común sobre la energía solar y una frase que Laura citó, pero olvidó poner entre comillas.
+Laura revisa entonces las tres coincidencias y edita la definición para expresarla con sus propias palabras. Decide conservar la afirmación común sobre la energía solar y pone la cita entre comillas. Con estas ediciones, repite la comprobación de plagio y la puntuación de similitud disminuye al 5 %, mientras que el 95 % restante del texto es original.
+Este ejemplo muestra cómo se utilizaría el detector de plagio durante una revisión. Los números utilizados aquí son solo ilustrativos y no deben tomarse como referencia. De hecho, el elemento clave es que Laura no se limita a evaluar una cifra. En cambio, evalúa cada coincidencia y actúa basándose en su valoración de la coincidencia.
+Comparación de Denwix con otros comprobadores de plagio gratuitos.
+Antes de utilizar cualquier herramienta, sería prudente evaluar cada una y determinar cuál se adapta mejor a tus necesidades. No todas las herramientas gratuitas permiten a los usuarios analizar documentos largos y proporcionan referencias a las fuentes de las coincidencias.
+A continuación se muestra una comparación de Denwix con algunos comprobadores de plagio gratuitos.
+Además de las diferencias en las funciones, los usuarios de Denwix tienen el beneficio adicional de poder evaluar documentos más largos sin tener que dividirlos artificialmente en fragmentos más pequeños. Los usuarios también pueden consultar directamente las fuentes de las coincidencias.
+Denwix no busca en todas las fuentes de Internet. El detector de plagio compara el texto que envías con su índice de Wikipedia en seis idiomas y con artículos científicos de acceso abierto. Otros servicios pueden utilizar fuentes diferentes para hacer la comparación.
+Hábitos para proteger la originalidad de tu texto.
+Antes de utilizar un comprobador de plagio, deberías adoptar algunos hábitos que te ayuden con la investigación y la toma de notas para aumentar la originalidad de lo que escribes.
+1. Parafrasea oraciones completas.
+No utilices una oración de una fuente y simplemente cambies algunas palabras para incorporarla a tu texto. Así no se comprende la idea ni se expresa con tus propias palabras.
+Por ejemplo, si una fuente dice que «tres de los aspectos más importantes» de la energía eólica son… anota cuáles crees que son esos aspectos.
+2. Utiliza comillas para delimitar una frase.
+Si deseas utilizar una frase literalmente, inclúyela entre comillas y da crédito al autor original.
+3. Copia la dirección web.
+Para localizar la fuente de una información concreta que hayas considerado relevante, copia la dirección web del sitio del que la obtuviste.
+4. Da ejemplos.
+Para dar un toque más personal a tu explicación, incluye ejemplos con los que puedas relacionarte.
+5. Comprueba y edita.
+Antes de entregar tu trabajo, utiliza un comprobador de plagio en línea. Luego, reescribe los fragmentos señalados a tu manera para expresar la misma idea.
+6. Comprueba las referencias.
+Cuando utilices en tu trabajo la idea, los datos o las palabras de otra persona, debes dar crédito a la fuente original. Además, las referencias deben ser lo suficientemente claras como para permitir al lector localizar el material original.
+Errores comunes al utilizar un detector de plagio.
+Los usuarios de comprobadores de plagio, incluso de los más fiables, a veces cometen los siguientes errores.
+Pensar que toda frase, oración o párrafo similar constituye plagio. Por eso, conviene comprobar el contexto para decidir si debe considerarse plagio.
+Borrar citas y referencias para bajar el porcentaje. Una cita bien marcada y con su fuente no es plagio, así que no hace falta eliminarla.
+No comprobar los resultados de la comprobación de plagio.
+Sustituir palabras por sinónimos y cambiar el orden de las frases en cuestión.
+No proporcionar una referencia para una idea, aunque haya sido parafraseada.
+Pensar que, porque se ha eliminado una similitud, el documento ya está libre de plagio. Por lo tanto, realiza una nueva comprobación con el detector de plagio para asegurarte.
+
+Preguntas frecuentes sobre el detector de plagio.
+¿Qué es un detector de plagio?
+Un detector de plagio compara el texto de un usuario con otros textos para identificar frases y fragmentos similares.
+¿El verificador de plagio de Denwix es gratuito?
+Sí. Los usuarios pueden utilizar el verificador de plagio de forma gratuita y no estarán limitados por restricciones de análisis ni obligados a crear una cuenta.
+¿Hay un límite en la longitud de los textos que puedo verificar?
+No. El verificador de plagio analizará textos de cualquier longitud.
+¿Hay un límite en el número de verificaciones que puedo realizar al día?
+No. Los usuarios del verificador de plagio pueden realizar tantas verificaciones como deseen.
+¿Necesito crear una cuenta para utilizar el verificador de plagio?
+No. El verificador puede utilizarse directamente desde el sitio web; no se necesita una cuenta.
+¿Cómo funciona el detector de plagio online?
+El comprobador crea códigos a partir del texto del usuario y los busca en un índice de Wikipedia en el mismo idioma que el texto. También busca en un índice de artículos científicos.
+¿Se transmite mi texto a un servidor?
+No. Tu texto no se transmite a ningún servidor. De hecho, las comparaciones se realizan mediante códigos para garantizar la privacidad del texto del usuario.
+¿Qué idiomas admite el verificador?
+El detector de plagio puede utilizar secciones de Wikipedia en inglés, español, alemán, francés, italiano y árabe.
+¿Se puede utilizar este verificador de plagio para comprobar documentos en español?
+Sí, por supuesto.
+¿Qué formatos se aceptan al cargar un documento para verificarlo?
+Puedes subir archivos.docx,.odt,.txt o.html. También puedes copiar y pegar el texto en el cuadro del sitio web.
+¿Puedo verificar texto sin cargar archivos?
+Sí. Solo hay que copiar y pegar el texto en la herramienta. Así, los usuarios no necesitan crear un documento para utilizar este servicio.
+¿Qué significa el porcentaje de similitud?
+Representa el porcentaje de similitud del texto en comparación con otros textos encontrados durante el análisis.
+¿Qué significa el porcentaje de originalidad?
+Representa la parte del texto para la cual no se pudo encontrar similitud con otros textos.
+Si la similitud es del 0 %, ¿es correcto afirmar que el plagio también es del 0 %?
+Probablemente no. El 0 % solo indica que no se encontraron coincidencias en su índice. Sin embargo, puede haber textos parecidos en otras páginas de Internet.
+¿Un porcentaje de similitud alto significa que hay plagio?
+No necesariamente. La similitud puede ser alta si se ha utilizado una definición o expresión publicada previamente.
+¿Qué quieren decir con «niveles de sensibilidad»?
+Son los niveles «Estricta», «Equilibrada» y «Flexible», que determinan el rigor del análisis que se realizará sobre el texto.
+¿Puedo excluir el texto encerrado entre «»?
+Sí. Para excluir el texto encerrado entre «», activa la opción correspondiente antes de ejecutar el análisis.
+¿Es posible comparar dos documentos?
+Sí, puedes usar el modo «comparar dos textos» para ver cuánto texto comparten dos versiones del mismo documento o artículo.
+¿Cómo puedo ver las pruebas de respaldo?
+En el informe del detector de plagio, cada coincidencia incluye el documento en el que se basa.
+¿Puedo guardar una copia del informe en mi ordenador?
+Tienes la opción de guardar el informe como un archivo HTML, como PDF o como un archivo CSV que muestra las pruebas que respaldan las conclusiones del informe.
+¿El verificador de plagio examina todas las páginas de Internet?
+No, no lo hace. La versión gratuita compara el texto que introduces con artículos de Wikipedia en el mismo idioma que tu texto y con artículos de repositorios de acceso abierto como OpenAlex, PubMed Central y Europe PMC. Para ampliar la búsqueda a otros sitios de la web, tendrías que hacer una búsqueda web en vivo.
+¿Detectará texto creado mediante inteligencia artificial?
+Sí, lo hará con textos en inglés de 300 palabras o más. Antes de ejecutar la comprobación, selecciona la opción de texto escrito por IA. La primera vez que hagas esto, se descargará un archivo de 630 MB en tu dispositivo. Para esta revisión, lo que pegas nunca sale de tu equipo.
+¿Encontrará texto que haya sido parafraseado o traducido?
+Sí, lo hará. Las secciones parafraseadas del texto se indicarán con una línea de puntos en el informe. Para saber si tu texto se tradujo de una fuente en otro idioma, marca la opción de copias traducidas. Tienes derecho a una búsqueda gratuita al día, que se realiza en tu dispositivo.
+¿Sirve para comprobar textos literarios?
+Sí. Ya sea que el texto esté destinado a la publicación en una revista académica, a blogs u otros tipos de literatura, esta herramienta puede utilizarse para comprobarlo. Sin embargo, ten en cuenta que, para verificar cada referencia, tendrías que revisar el texto tú mismo.
