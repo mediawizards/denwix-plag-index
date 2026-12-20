@@ -5,12 +5,8 @@
 //                    m2m100 translation for the cross-language lookup. 503 {"quota":true} when the daily free quota is spent.
 // POST /gen          {"key","model","prompt"} -> {"text"}   training data only (aidetect/gen.py), needs the GEN_KEY secret.
 //                    Free Workers AI text models; the caller keeps a small nightly cap so the shared daily quota stays free.
-// POST /ai           {"text": "..."} -> {"p": 0..1, "ai": bool, "t": threshold, "chunks": [{"i","e","p"}]}
-//                    AI-writing score: bge-m3 vectors of ~200-word chunks x logistic model (aidetect/model.json on Hugging Face).
 const ORIGINS = [ 'https://denwix.com', 'http://127.0.0.1:9090' ];
 const LANGS = [ 'en', 'es', 'de', 'fr', 'it', 'ar' ];
-const MODEL_URL = 'https://huggingface.co/datasets/mediawizards01/denwix-plag-index/resolve/main/aidetect/model.json';
-let MODEL = null, MODEL_AT = 0;
 
 export default {
 	async fetch( req, env ) {
@@ -31,7 +27,6 @@ export default {
 				if ( lim ) return json( { error: 'limit', limit: lim }, cors );
 				return json( await translate( env, body ), cors );
 			}
-			if ( '/ai' === path ) return json( await aiScore( env, body ), cors );
 			if ( '/gen' === path ) return json( await gen( env, body ), cors );
 			if ( path.startsWith( '/repo/' ) ) return json( await repo( env, path.slice( 6 ), body, req ), cors );
 			const texts = Array.isArray( body && body.texts ) ? body.texts.slice( 0, 64 ).map( ( t ) => String( t ).slice( 0, 2000 ) ) : [];
@@ -120,52 +115,6 @@ async function gen( env, body ) {
 	let text = String( r && ( r.response ?? r.choices?.[ 0 ]?.message?.content ) || '' );
 	text = text.replace( /<think>[\s\S]*?<\/think>/g, '' ).trim();
 	return { text, usage: r && r.usage };
-}
-
-async function model() {
-	if ( MODEL && Date.now() - MODEL_AT < 3600e3 ) return MODEL;
-	const r = await fetch( MODEL_URL, { cf: { cacheTtl: 3600, cacheEverything: true } } );
-	if ( ! r.ok ) throw new Error( 'model unavailable' );
-	MODEL = await r.json();
-	MODEL_AT = Date.now();
-	return MODEL;
-}
-
-// Same chunking as train.py: ~200-word pieces (the model was trained on 150-400 word texts).
-function chunks( text ) {
-	const out = [];
-	const re = /\S+/g;
-	let m, n = 0, start = -1, end = 0;
-	while ( ( m = re.exec( text ) ) ) {
-		if ( start < 0 ) start = m.index;
-		end = m.index + m[ 0 ].length;
-		if ( ++n >= 200 ) { out.push( [ start, end ] ); n = 0; start = -1; }
-	}
-	if ( start >= 0 ) {
-		if ( n < 80 && out.length ) out[ out.length - 1 ][ 1 ] = end; // short tail joins the last piece
-		else out.push( [ start, end ] );
-	}
-	return out.slice( 0, 24 );
-}
-
-async function aiScore( env, body ) {
-	const text = String( body && body.text || '' ).slice( 0, 60000 );
-	const words = ( text.match( /\S+/g ) || [] ).length;
-	if ( words < 80 ) throw new Error( 'too short' );
-	const M = await model();
-	const parts = chunks( text );
-	const vecs = await embed( env, parts.map( ( [ i, e ] ) => text.slice( i, e ).slice( 0, 2000 ) ) );
-	const sig = ( z ) => 1 / ( 1 + Math.exp( -z ) );
-	const out = parts.map( ( [ i, e ], k ) => {
-		let z = M.b;
-		for ( let d = 0; d < M.w.length; d++ ) z += M.w[ d ] * vecs[ k ][ d ] / 127;
-		return { i, e, z, p: sig( z - M.t ) };
-	} );
-	// Document verdict: word-weighted mean margin over the 1%-FPR threshold.
-	let zs = 0, ws = 0;
-	for ( const c of out ) { const w = c.e - c.i; zs += w * ( c.z - M.t ); ws += w; }
-	const zm = zs / ws;
-	return { p: sig( zm ), ai: zm > 0, t: M.t, version: M.trained, chunks: out.map( ( c ) => ( { i: c.i, e: c.e, p: Math.round( c.p * 1000 ) / 1000, ai: c.z > M.t } ) ) };
 }
 
 const S3 = 'https://pmc-oa-opendata.s3.amazonaws.com/';
