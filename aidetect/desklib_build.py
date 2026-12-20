@@ -54,10 +54,8 @@ if not os.path.exists("fp32/model.onnx"):
     torch.onnx.export(model, (x["input_ids"], x["attention_mask"]), "fp32/model.onnx", input_names=["input_ids", "attention_mask"],
                       output_names=["logit"], dynamic_axes={"input_ids": {0: "b", 1: "t"}, "attention_mask": {0: "b", 1: "t"}, "logit": {0: "b"}},
                       opset_version=17, dynamo=False)
-quantize_dynamic("fp32/model.onnx", "out/model_quantized.onnx", weight_type=QuantType.QUInt8)
-print("int8 MB", round(os.path.getsize("out/model_quantized.onnx") / 1e6))
 so = ort.SessionOptions(); so.intra_op_num_threads = 4
-sess = ort.InferenceSession("out/model_quantized.onnx", so, providers=["CPUExecutionProvider"])
+sess = None
 
 
 def words_of(text):
@@ -104,15 +102,34 @@ raid = [r for r in rows if r.get("kind", "").startswith("raid")][: int(os.enviro
 lens = sorted(len(words_of(r["text"])) for r in ours)
 print("ours", len(ours), "words p10/p50/p90", lens[len(lens) // 10], lens[len(lens) // 2], lens[9 * len(lens) // 10], "raid", len(raid))
 
-# 2. parity on 40 texts (first chunk)
-d, t0 = [], time.time()
+# 2. int8 variants: keep the first whose scores match the original model (40 texts, first chunk)
+probe = [chunks(r["text"])[0][0] for r in ours[:40]]
 with torch.no_grad():
-    for r in ours[:40]:
-        ids = chunks(r["text"])[0][0]
-        a = torch.tensor([[CLS] + ids + [SEP]])
-        d.append(abs(float(torch.sigmoid(model(a, torch.ones_like(a)))) - score(ids)))
-print(f"parity int8 vs torch: mean |dp| {np.mean(d):.4f} max {np.max(d):.4f}")
+    ref_p = [float(torch.sigmoid(model(torch.tensor([[CLS] + i + [SEP]]), torch.ones(1, len(i) + 2, dtype=torch.long)))) for i in probe]
 del model
+VARIANTS = [
+    ("QInt8 per-channel MatMul", dict(weight_type=QuantType.QInt8, per_channel=True, op_types_to_quantize=["MatMul"])),
+    ("QInt8 MatMul", dict(weight_type=QuantType.QInt8, op_types_to_quantize=["MatMul"])),
+    ("QUInt8 per-channel reduce-range MatMul", dict(weight_type=QuantType.QUInt8, per_channel=True, reduce_range=True, op_types_to_quantize=["MatMul"])),
+    ("QInt8 per-channel all", dict(weight_type=QuantType.QInt8, per_channel=True)),
+]
+best = None
+for name, kw in VARIANTS:
+    quantize_dynamic("fp32/model.onnx", "q.onnx", **kw)
+    sess = ort.InferenceSession("q.onnx", so, providers=["CPUExecutionProvider"])
+    d = [abs(score(i) - p) for i, p in zip(probe, ref_p)]
+    mb = os.path.getsize("q.onnx") / 1e6
+    print(f"variant {name}: {mb:.0f} MB, mean |dp| {np.mean(d):.4f} max {np.max(d):.4f}", flush=True)
+    if best is None or np.mean(d) < best[1]:
+        best = (name, float(np.mean(d)), float(np.max(d)), mb)
+        shutil.copy("q.onnx", "out/model_quantized.onnx")
+    if np.mean(d) < 0.01 and np.max(d) < 0.1:
+        break
+print("chosen", best)
+if best[1] > 0.03:
+    raise SystemExit("no int8 variant matches the original model")
+sess = ort.InferenceSession("out/model_quantized.onnx", so, providers=["CPUExecutionProvider"])
+d = [abs(score(i) - p) for i, p in zip(probe, ref_p)]
 
 # 3. chunk scores
 t0, nch = time.time(), 0
@@ -123,7 +140,7 @@ ms = (time.time() - t0) * 1000 / nch
 H = lambda rs: np.array([p for r in rs if r["label"] == 0 for p, _ in r["ch"]])
 A = lambda rs: np.array([p for r in rs if r["label"] == 1 for p, _ in r["ch"]])
 h, a = H(ours), A(ours)
-rep = [f"ours: {len(h)} human chunks, {len(a)} AI chunks; int8 {ms:.0f} ms/chunk (4 threads)", f"parity mean |dp| {np.mean(d):.4f} max {np.max(d):.4f}"]
+rep = [f"int8: {best[0]}, {best[3]:.0f} MB", f"ours: {len(h)} human chunks, {len(a)} AI chunks; int8 {ms:.0f} ms/chunk (4 threads)", f"parity mean |dp| {np.mean(d):.4f} max {np.max(d):.4f}"]
 folds = [[r for i, r in enumerate(ours) if i % 2 == k] for k in (0, 1)]
 for k in (0, 1):
     t = np.quantile(H(folds[k]), 0.99)

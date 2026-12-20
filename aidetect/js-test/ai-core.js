@@ -155,7 +155,7 @@ export function verdict( parts, meta ) {
 export async function makeDetector( ort, files ) {
 	const tk = makeTokenizer( files.tokenizer );
 	const meta = files.meta;
-	const sess = await ort.InferenceSession.create( files.model, { executionProviders: [ 'wasm' ], graphOptimizationLevel: 'all' } );
+	const sess = await ort.InferenceSession.create( files.model, { graphOptimizationLevel: 'all' } );
 
 	async function score( ids ) {
 		const a = [ meta.cls, ...ids, meta.sep ];
