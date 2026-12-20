@@ -50,10 +50,11 @@ const tab = await browser.newPage();
 tab.on( 'console', ( m ) => console.log( 'page:', m.text() ) );
 await tab.goto( 'http://127.0.0.1:8124/' );
 await tab.waitForFunction( () => window.ready );
-const texts = ref.slice( 0, 6 ).map( ( r ) => [ r.text, r.text, r.text ].join( '\n\n' ) ); // ~3x longer docs
+const texts = ref.filter( ( r ) => r.text.split( /\s+/ ).length >= 300 ).slice( 0, 6 ).map( ( r ) => r.text );
 const r = await tab.evaluate( ( t ) => window.run( t ), texts );
 let dp = 0;
-r.out.forEach( ( ps, i ) => ps.slice( 0, 1 ).forEach( ( p ) => ( dp = Math.max( dp, Math.abs( p - ref[ i ].p[ 0 ] ) ) ) ) );
-console.log( `chromium: isolated ${ r.iso }, threads ${ r.threads }, load ${ r.load } ms, ${ r.perChunk } ms per chunk (${ r.chunks } chunks), first-chunk max |dp| vs python ${ dp.toFixed( 5 ) }` );
+const used = ref.filter( ( r ) => r.text.split( /\s+/ ).length >= 300 );
+r.out.forEach( ( ps, i ) => ps.forEach( ( p, j ) => ( dp = Math.max( dp, Math.abs( p - used[ i ].p[ j ] ) ) ) ) );
+console.log( `chromium: isolated ${ r.iso }, threads ${ r.threads }, load ${ r.load } ms, ${ r.perChunk } ms per chunk (${ r.chunks } chunks), max |dp| vs python ${ dp.toFixed( 5 ) }` );
 await browser.close();
 process.exit( 0 );

@@ -115,9 +115,9 @@ import onnx
 from onnxruntime.quantization.matmul_nbits_quantizer import MatMulNBitsQuantizer
 
 
-def nbits(bits, gather):
+def nbits(bits, gather, gbits=None):
     """Weight-only block quantization (activations stay float: DeBERTa-v3 has outlier activations that
-    per-tensor activation quantization destroys)."""
+    per-tensor activation quantization destroys). gbits = second pass on the embeddings only."""
     def run(src, dst):
         kw = dict(bits=bits, block_size=32, is_symmetric=True)
         if gather:
@@ -125,15 +125,17 @@ def nbits(bits, gather):
             kw["quant_axes"] = (("MatMul", 0), ("Gather", 1))
         q = MatMulNBitsQuantizer(onnx.load(src), **kw)
         q.process()
+        m = q.model.model
+        if gbits:
+            q = MatMulNBitsQuantizer(m, bits=gbits, block_size=32, is_symmetric=True, op_types_to_quantize=("Gather",), quant_axes=(("Gather", 1),))
+            q.process()
         q.model.save_model_to_file(dst, use_external_data_format=False)
     return run
 
 
 VARIANTS = [
-    ("4-bit blocks, MatMul + embeddings", nbits(4, True)),
-    ("4-bit blocks, MatMul", nbits(4, False)),
+    ("8-bit blocks MatMul, 4-bit embeddings", nbits(8, False, 4)),
     ("8-bit blocks, MatMul + embeddings", nbits(8, True)),
-    ("8-bit blocks, MatMul", nbits(8, False)),
 ]
 sess = ort.InferenceSession("fp32/model.onnx", so, providers=["CPUExecutionProvider"])
 d = [abs(score(i) - p) for i, p in zip(probe, ref_p)]
@@ -170,21 +172,10 @@ H = lambda rs: np.array([p for r in rs if r["label"] == 0 for p, _ in r["ch"]])
 A = lambda rs: np.array([p for r in rs if r["label"] == 1 for p, _ in r["ch"]])
 h, a = H(ours), A(ours)
 rep = [f"quantized: {best[0]}, {best[3]:.0f} MB", f"ours: {len(h)} human chunks, {len(a)} AI chunks; int8 {ms:.0f} ms/chunk (4 threads)", f"parity mean |dp| {np.mean(d):.4f} max {np.max(d):.4f}"]
-folds = [[r for i, r in enumerate(ours) if i % 2 == k] for k in (0, 1)]
-for k in (0, 1):
-    t = np.quantile(H(folds[k]), 0.99)
-    rep.append(f"cross-fold {k}: t {t:.4f} -> other half FPR {(H(folds[1 - k]) > t).mean():.4f}, TPR {(A(folds[1 - k]) > t).mean():.4f}")
-t_hi = float(max(np.quantile(h, 0.99), 0.5))
-t_lo = float(min(np.quantile(h, 0.95), t_hi))
-rep.append(f"t_hi {t_hi:.4f} t_lo {t_lo:.4f}: human chunks AI {(h > t_hi).mean():.4f} unsure {((h > t_lo) & (h <= t_hi)).mean():.4f}; "
-           f"AI chunks AI {(a > t_hi).mean():.4f} unsure {((a > t_lo) & (a <= t_hi)).mean():.4f}")
-hr, ar = H(raid), A(raid)
-if len(hr):
-    rep.append(f"RAID (trained on): human FPR {(hr > t_hi).mean():.4f} ({len(hr)}), AI TPR {(ar > t_hi).mean():.4f} ({len(ar)})")
 
 
-def doc(parts):
-    """parts = [(p, words)] -> (verdict, ai%) like the page."""
+def doc(parts, t_hi, t_lo):
+    """parts = [(p, words)] -> (verdict, ai%) like the page (ai-core.js verdict())."""
     tot = sum(n for _, n in parts)
     if tot < 300:
         return "short", 0
@@ -196,15 +187,41 @@ def doc(parts):
     return ("ai" if pc >= 20 else "low"), pc
 
 
-rng = random.Random(3)
-for lab, name in ((0, "human"), (1, "AI")):
-    pool = [r for r in ours if r["label"] == lab]
-    res = []
-    for _ in range(1000):
-        parts = [c for r in rng.sample(pool, 3) for c in r["ch"]]
-        res.append(doc(parts)[0])
-    rep.append(f"simulated {name} docs (3 texts each, 1000): " + ", ".join(f"{v} {res.count(v) / len(res):.3f}" for v in ("ai", "low", "unsure", "short")))
-single = [doc(r["ch"])[0] for r in ours if r["label"] == 0]
+def sim(rs, lab, t_hi, t_lo, n=1500, seed=3):
+    """Simulated documents of 1-3 texts of one kind -> share of each verdict."""
+    rng = random.Random(seed)
+    pool = [r for r in rs if r["label"] == lab]
+    res = [doc([c for r in rng.sample(pool, rng.choice((1, 2, 3))) for c in r["ch"]], t_hi, t_lo)[0] for _ in range(n)]
+    return {v: res.count(v) / len(res) for v in ("ai", "low", "unsure", "short")}
+
+
+def pick(rs):
+    """Lowest threshold with <= 1% of human chunks AND <= 1% of simulated human documents called AI."""
+    hh = np.sort(H(rs))
+    for q in np.linspace(0.99, 1.0, 101):
+        t = float(max(np.quantile(hh, q), 0.5))
+        lo = float(min(np.quantile(hh, 0.95), t))
+        if (hh > t).mean() <= 0.01 and sim(rs, 0, t, lo, 600)["ai"] <= 0.01:
+            return t, lo
+    return float(hh[-1]), float(min(np.quantile(hh, 0.95), hh[-1]))
+
+
+folds = [[r for i, r in enumerate(ours) if i % 2 == k] for k in (0, 1)]
+for k in (0, 1):
+    t, lo = pick(folds[k])
+    o = folds[1 - k]
+    rep.append(f"cross-fold {k}: t {t:.4f} -> other half: human chunks {(H(o) > t).mean():.4f}, human docs AI {sim(o, 0, t, lo)['ai']:.4f}, "
+               f"AI chunks {(A(o) > t).mean():.4f}, AI docs AI {sim(o, 1, t, lo)['ai']:.4f}")
+t_hi, t_lo = pick(ours)
+rep.append(f"t_hi {t_hi:.4f} t_lo {t_lo:.4f}: human chunks AI {(h > t_hi).mean():.4f} unsure {((h > t_lo) & (h <= t_hi)).mean():.4f}; "
+           f"AI chunks AI {(a > t_hi).mean():.4f} unsure {((a > t_lo) & (a <= t_hi)).mean():.4f}")
+hr, ar = H(raid), A(raid)
+if len(hr):
+    rep.append(f"RAID (trained on): human FPR {(hr > t_hi).mean():.4f} ({len(hr)}), AI TPR {(ar > t_hi).mean():.4f} ({len(ar)})")
+sh, sa = sim(ours, 0, t_hi, t_lo), sim(ours, 1, t_hi, t_lo)
+for name, v in (("human", sh), ("AI", sa)):
+    rep.append(f"simulated {name} docs (1-3 texts): " + ", ".join(f"{k} {x:.3f}" for k, x in v.items()))
+single = [doc(r["ch"], t_hi, t_lo)[0] for r in ours if r["label"] == 0]
 rep.append("single human texts: " + ", ".join(f"{v} {single.count(v)}" for v in ("ai", "low", "unsure", "short")))
 print("\n".join(rep))
 
@@ -220,8 +237,8 @@ json.dump(meta, open("out/desklib.json", "w"), indent=1)
 open("out/LICENSE", "w").write("desklib/ai-text-detector-v1.01 - MIT License (https://huggingface.co/desklib/ai-text-detector-v1.01).\n"
                                "Converted to ONNX int8 for in-browser use by Denwix.\n")
 if os.environ.get("UPLOAD") == "1":
-    if (h > t_hi).mean() > 0.01:
-        raise SystemExit("human FPR above 1%: not uploaded")
+    if (h > t_hi).mean() > 0.01 or sh["ai"] > 0.01:
+        raise SystemExit("human false alarms above 1%: not uploaded")
     api = HfApi()
     for f in ("model_quantized.onnx", "tokenizer.json", "desklib.json", "LICENSE", "ref.json"):
         api.upload_file(path_or_fileobj=f"out/{f}", path_in_repo=f"aidetect/desklib/{f}", repo_id=REPO, repo_type="dataset", commit_message="desklib onnx")
