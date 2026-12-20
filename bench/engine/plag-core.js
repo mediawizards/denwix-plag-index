@@ -1650,11 +1650,12 @@ function pdfWorkerUrl( base ) {
  * Each language pair is a ~100 MB download the first time, then kept by the browser.
  */
 const MT_WORKER = '/assets/plgmt/mt-worker.js';
+const AI_WORKER = '/assets/plgmt/ai-worker.js';
 export const MT_MB = { 'es-en': 107, 'de-en': 100, 'fr-en': 101, 'it-en': 121, 'ar-en': 105, 'en-es': 107, 'en-de': 100, 'en-fr': 101, 'en-it': 121, 'en-ar': 104 };
 let mtPolicy;
 
-function mtWorkerUrl( base, wasm ) {
-	const href = new URL( base + 'mt-worker.js?v=1&w=' + encodeURIComponent( wasm || '' ), location.href ).href;
+function mtWorkerUrl( base, wasm, file = 'mt-worker.js?v=1' ) {
+	const href = new URL( base + file + '&w=' + encodeURIComponent( wasm || '' ), location.href ).href;
 
 	if ( ! self.trustedTypes ) {
 		return href;
@@ -1666,7 +1667,7 @@ function mtWorkerUrl( base, wasm ) {
 				createScriptURL: ( raw ) => {
 					const u = new URL( raw, location.href );
 
-					if ( u.origin === location.origin && u.pathname.endsWith( MT_WORKER ) ) {
+					if ( u.origin === location.origin && ( u.pathname.endsWith( MT_WORKER ) || u.pathname.endsWith( AI_WORKER ) ) ) {
 						return u.href;
 					}
 
@@ -1846,4 +1847,61 @@ export async function readDocumentInfo( file, opts = {} ) {
 /** Plain text only (kept for callers that need no more). */
 export async function readDocument( file, opts = {} ) {
 	return ( await readDocumentInfo( file, opts ) ).text;
+}
+
+/* ------------------------------------------------ on-device AI writing score */
+
+/*
+ * "AI writing" score: desklib/ai-text-detector-v1.01 (MIT) in a worker on the visitor's device
+ * (assets/plgmt/ai-worker.js + ai-core.js). English only, 300 words or more. The model is a ~440 MB
+ * download the first time, then kept by the browser. Thresholds: index-repo aidetect/desklib_build.py.
+ */
+export const AI_MB = 440;
+
+/**
+ * ( text, signal ) -> Promise<{ kind: 'ai' | 'low' | 'unsure' | 'short', pct, words }>.
+ * base = assets/plgmt/ URL, wasm = base of the runtime's .wasm. onProgress( { step, got, of } | { step, done, of } ).
+ */
+export function aiScorer( base, wasm, onProgress ) {
+	let worker = null;
+	let seq = 0;
+	const wait = new Map();
+	const fail = ( e ) => {
+		wait.forEach( ( w ) => w.no( e ) );
+		wait.clear();
+		worker?.terminate();
+		worker = null;
+	};
+
+	return ( text, signal ) => new Promise( ( ok, no ) => {
+		if ( ! worker ) {
+			worker = new Worker( mtWorkerUrl( base, wasm, 'ai-worker.js?v=1' ), { type: 'module' } );
+			worker.onmessage = ( e ) => {
+				const m = e.data || {};
+				const w = wait.get( m.id );
+
+				if ( ! w ) {
+					return;
+				}
+
+				if ( m.step ) {
+					onProgress?.( m );
+					return;
+				}
+
+				wait.delete( m.id );
+				return m.error ? w.no( new Error( m.error ) ) : w.ok( m.out );
+			};
+			worker.onerror = () => fail( new Error( 'worker' ) );
+		}
+
+		const id = ++seq;
+		wait.set( id, { ok, no } );
+		worker.postMessage( { id, text } );
+		signal?.addEventListener( 'abort', () => {
+			if ( wait.has( id ) ) {
+				fail( new DOMException( 'Stopped', 'AbortError' ) );
+			}
+		}, { once: true } );
+	} );
 }

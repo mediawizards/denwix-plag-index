@@ -166,7 +166,7 @@ print("\n".join(rep))
 ref = []
 for r in ours[:30]:
     ch = chunks(r["text"])
-    ref.append({"text": r["text"], "ids": [c[0] for c in ch], "words": [c[1] for c in ch], "p": [p for p, _ in r["ch"]]})
+    ref.append({"text": r["text"], "label": r["label"], "ids": [c[0] for c in ch], "words": [c[1] for c in ch], "p": [p for p, _ in r["ch"]]})
 json.dump(ref, open("out/ref.json", "w"))
 meta = {"model": NAME, "license": "MIT", "t_hi": round(t_hi, 6), "t_lo": round(t_lo, 6), "max_tokens": MAXT, "min_words": 300, "doc_min_pct": 20,
         "cls": CLS, "sep": SEP, "built": time.strftime("%Y-%m-%d"), "report": rep}
@@ -177,6 +177,6 @@ if os.environ.get("UPLOAD") == "1":
     if (h > t_hi).mean() > 0.01:
         raise SystemExit("human FPR above 1%: not uploaded")
     api = HfApi()
-    for f in ("model_quantized.onnx", "tokenizer.json", "desklib.json", "LICENSE"):
+    for f in ("model_quantized.onnx", "tokenizer.json", "desklib.json", "LICENSE", "ref.json"):
         api.upload_file(path_or_fileobj=f"out/{f}", path_in_repo=f"aidetect/desklib/{f}", repo_id=REPO, repo_type="dataset", commit_message="desklib onnx")
     print("uploaded")
