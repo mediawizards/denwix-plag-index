@@ -42,17 +42,37 @@ const srv = createServer( ( req, res ) => {
 	res.writeHead( 200, { 'Content-Type': TYPES[ extname( f ) ] || 'application/octet-stream' } );
 	res.end( readFileSync( f ) );
 } ).listen( 8125 );
-const browser = await chromium.launch();
-const tab = await browser.newPage();
-tab.on( 'console', ( m ) => console.log( 'page:', m.text() ) );
-tab.on( 'pageerror', ( e ) => console.log( 'page error:', e.message ) );
-await tab.goto( 'http://localhost:8125/' );
-await tab.waitForFunction( () => window.ready );
+// A normal (persistent) browser profile, like a visitor's Chrome: its storage quota is a share of the
+// disk, not the small in-memory one of a throwaway context. The profile is closed and opened again to
+// show the model stays cached between visits.
+const PROFILE = '/tmp/ai-profile';
 const join = ( label ) => ref.filter( ( r ) => r.label === label ).slice( 0, 3 ).map( ( r ) => r.text ).join( '\n\n' );
-const r = await tab.evaluate( ( t ) => window.run( t ), [ join( 1 ), join( 0 ), 'Too short to score.' ] );
-console.log( JSON.stringify( r ) );
-const ok = r.out.length === 3 && 'short' === r.out[ 2 ].kind && r.cacheKeys >= 3 && r.again === r.out[ 0 ].pct;
+async function visit( texts ) {
+	const ctx = await chromium.launchPersistentContext( PROFILE );
+	const tab = await ctx.newPage();
+	tab.on( 'console', ( m ) => console.log( 'page:', m.text() ) );
+	tab.on( 'pageerror', ( e ) => console.log( 'page error:', e.message ) );
+	await tab.goto( 'http://localhost:8125/' );
+	await tab.waitForFunction( () => window.ready );
+	const r = await tab.evaluate( ( t ) => window.run( t ), texts );
+	r.storage = await tab.evaluate( async () => {
+		const e = await navigator.storage.estimate();
+		const c = await caches.open( 'dnx-plgai-1' );
+		const files = [];
+		for ( const k of await c.keys() ) {
+			files.push( [ k.url.split( '/' ).pop(), ( await ( await c.match( k ) ).arrayBuffer() ).byteLength ] );
+		}
+		return { quotaMB: Math.round( e.quota / 1e6 ), usedMB: Math.round( e.usage / 1e6 ), files };
+	} );
+	await ctx.close();
+	return r;
+}
+const r1 = await visit( [ join( 1 ), join( 0 ), 'Too short to score.' ] );
+console.log( 'visit 1', JSON.stringify( r1 ) );
+const r2 = await visit( [ join( 1 ) ] );
+console.log( 'visit 2 (browser reopened)', JSON.stringify( { first: r2.first, steps: r2.steps, out: r2.out, storage: r2.storage } ) );
+const ok = r1.out.length === 3 && 'short' === r1.out[ 2 ].kind && r1.storage.files.length === 3 && r2.storage.files.length === 3 && r2.out[ 0 ].pct === r1.out[ 0 ].pct;
+console.log( `model cached: ${ r1.storage.files.length }/3 files after visit 1, ${ r2.storage.files.length }/3 after reopening; visit 1 ${ r1.first } ms, visit 2 ${ r2.first } ms` );
 console.log( ok ? 'AI WORKER OK' : 'AI WORKER FAILED' );
-await browser.close();
 srv.close();
 process.exit( ok ? 0 : 1 );
