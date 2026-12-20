@@ -29,7 +29,7 @@ jobs:
           node-version: "22"
       - name: Free disk
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc && df -h /
-      - run: pip install -q --index-url https://download.pytorch.org/whl/cpu torch && pip install -q "transformers>=4.44,<5" sentencepiece protobuf numpy huggingface_hub onnx onnxruntime onnxscript
+      - run: pip install -q --index-url https://download.pytorch.org/whl/cpu torch && pip install -q "transformers>=4.44" sentencepiece protobuf numpy huggingface_hub onnx onnxruntime onnxscript
       - name: Export, calibrate
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
