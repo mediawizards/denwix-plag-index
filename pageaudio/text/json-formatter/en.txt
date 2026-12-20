@@ -1,0 +1,58 @@
+JSON Formatter: and Validator With Exact Errors.
+You can paste your API response into this JSON formatting tool, which will check each character as you enter it. If the data is valid, it will be formatted nicely with indentation. If the data has errors, it will give a simple explanation of the error and a caret pointing to the location of the error.
+
+Why A JSON Formatter Beats Reading Raw Data.
+APIs send JSON on one long line, because whitespace costs bytes. That suits machines well, but a person cannot follow nesting across four thousand characters.
+A JSON formatter creates line breaks and indentation, allowing each object and array to sit at its own indentation level. But, the content of the data remains exactly the same, character by character. Alternatively, you may convert the same document into a single line using the minify button.
+The reader can also be used as a JSON validator. If one single comma is placed incorrectly you will know the line, column and why before any of the code is executed.
+The whole JSON rulebook fits in a short read. RFC 8259, the JSON specification is that whole grammar, and it is shorter than this page.
+Rules Where JSON Differs From JavaScript.
+Although JSON was modeled after JavaScript, it is much more restrictive. For example, all keys and values (strings) must be enclosed in double quotes; also, if you use a comma at the end of the last element in your list/array/object/etc., you will break the document.
+Comments are not supported by the format. Thus, a configuration file which functions within your development environment may be rejected by a more restrictive parser. This program will indicate precisely where the error occurs.
+Similarly, the use of NaN, undefined, and Infinity are not acceptable within a JSON object. You should either use null or a string enclosed by quotation marks to represent these values.
+Why Long Numbers Lose Digits Elsewhere.
+Most people who view your text will use JSON.parse() on it. This creates a list of 64-bit float numbers. Any integer larger than 9,007,199,254,740,991 will be quietly rounded down.
+For instance, the ID 12345678901234567890 would come back as 12345678901234567000. While the output appears to be correct, this silent modification can result in a failed database search.
+The format is read by the formatter using a proprietary parser. Numbers retain their original digit count and formatting.
+Duplicate Keys And Why They Matter
+The standard does not prevent an object from having two keys with the same name, but there is no specification as to which key’s value will be used. Most parsers will use the most recent key, while other parsers may use the previous key. This is why the tool finds duplicate keys as a warning, because this often indicates a problem with a merge.
+
+Working With This JSON Formatter.
+Most jobs can be completed in four steps. But, most of those jobs have results visible before the completion of step two.
+
+What Makes This JSON Beautifier Different.
+A simple JSON formatter just makes the formatting prettier of the code that parses correctly. But this program will tell you why the code didn’t parse correctly with messages that you as a tired developer can use to fix it.
+
+Habits For Cleaner JSON.
+Even though JSON is valid, there may be problems further down the road. These habits make the JSON easier to read, transportable and reviewable.
+Minify for the wire, format for people. Send compact JSON between services, because all space will be billed. Use indented JSON in your repository, so that you can see changes when reviewing diffs.
+Pass long numeric IDs as quoted strings. Quote any numbers that could potentially be larger than 9,007,199,254,740,991, as no JavaScript client will be able to round them when they enter the system.
+Pick one naming style. Use either camelCase or snake_case for your entire API. When you mix the two types of naming conventions, you will have some field names that appear to be missing from the results.
+Prefer null over a missing key only when it means something. Null values tell us that the field is there, but it is empty. Missing keys say absolutely nothing about whether the field is there or not, so choose how you would like to interpret this.
+Write dates like 2026-09-28T10:00:00Z. JSON does not offer a built-in date type. But, if you store a date as a string (such as 2026-09-17T10:30:00Z) it will sort correctly and can be parsed in the same manner by all programming languages.
+Validate before you commit. The broken configuration file can stop a deployment at the end of the pipeline. First, paste it into this box, as the verification process will take only a moment.
+
+Three JSON Errors That Break Builds.
+A fast read will miss each one. But, a strict parser will reject each one right away.
+
+JSON Questions People Ask.
+What does a JSON formatter actually change?
+Only white space. This adds line breaks and tabs/indents between each token, but every single key, string, and/or number will be exactly how you typed them. Minification is the exact opposite of this; it removes all of the added white space.
+How does the Denwix formatter point me to the broken line?
+Drop it into the Denwix input box. The red report finds the line and column; displays that line with a caret; and explains what is wrong (e.g., missing comma, unclosed string).
+Is a JSON validator the same as a schema check?
+No. A validator confirms the text follows JSON grammar. A schema check goes further and tests field names and types, so data can be valid JSON yet still fail a schema.
+Why does a JSON file with // comments refuse to parse?
+The JSON standard simply does not allow comments. Some tools accept a relaxed variant called JSONC, but APIs and most parsers expect the strict form, so remove the comments first.
+Will sorting keys change how my app reads the data?
+Almost always. Since JSON objects are unordered, good programming practices ignore key order. But, arrays maintain their order regardless of whether the tools sort the array’s keys or not.
+Does the Denwix formatter upload the JSON I paste?
+No. The page does not make any requests while you are working. Your computer’s web browser will download the data, format it, and parse it on its own. This means that your private data and tokens will remain private. The only time anything is sent to the site is if there is a $ref in your schema to a schema at another location. Even then, only that address is sent, never your JSON.
+Are there ways to view my JSON other than as text?
+Yes. Click Tree or Graph above the result. With the tree you can expand it one level at a time and use the search box. The graph shows objects and arrays as connected cards. For very large files the first 600 of these are shown.
+What is the largest file the JSON validator can check?
+200 MB. While the check is in progress you are still able to use the page. For files over 4 MB the editor shows the first 200 KB, but the entire file is still validated.
+Can I have a $ref in my schema that points to another site?
+Yes. The tool gets the public schema at the URL you provide and uses it in the validation. The only thing sent from your browser is that URL.
+What changes does Fix it for me make to my JSON?
+It corrects some syntax errors in your JSON, such as missing quotes around keys, missing commas and colons, and comments. It shows each change it makes in a list below the result. You can undo all of the changes with Undo the fix.

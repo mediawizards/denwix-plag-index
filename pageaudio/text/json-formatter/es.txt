@@ -1,0 +1,58 @@
+Formateador JSON: Valida, embellece y minifica.
+Pega una respuesta de API en este formateador JSON y revisará cada carácter mientras escribes. Los datos válidos vuelven con una sangría ordenada. En cambio, los datos rotos reciben una explicación clara y un acento circunflejo bajo el error.
+
+Por qué un formateador JSON es mejor que leer datos en bruto.
+Las API envían JSON en una sola línea larga, porque los espacios cuestan bytes. Eso va bien a las máquinas, pero una persona no puede seguir el anidamiento a lo largo de cuatro mil caracteres.
+Un formateador JSON añade saltos de línea y sangría, así que cada objeto y cada array quedan en su propio nivel. Mientras tanto, los datos siguen siendo idénticos, carácter por carácter.
+El mismo lector funciona también como validador JSON. Si una sola coma está en el sitio equivocado, conoces la línea, la columna y el motivo antes de que se ejecute nada más.
+Un JSON pequeño se lee entero de una sentada. El RFC 8259, la especificación de JSON es toda esa gramática, y es más corto que esta página.
+JSON es bastante más estricto que JavaScript.
+JSON tomó su aspecto de JavaScript, aunque acepta mucho menos. Las claves necesitan comillas dobles, las cadenas también, y una coma tras el último elemento rompe el documento.
+Tampoco existen los comentarios en el formato. Por eso un archivo de configuración que funciona en tu editor puede fallar en un analizador estricto, y esta herramienta señala el punto exacto.
+Del mismo modo, NaN, undefined e Infinity no tienen cabida en JSON. Pon null o una cadena en su lugar.
+Por qué los números largos pierden cifras en otras herramientas.
+La mayoría de los visores pasan tu texto por JSON.parse(), que guarda cada número como un float de 64 bits. En ese caso, los enteros mayores de 9.007.199.254.740.991 se redondean sin avisar.
+Por ejemplo, el ID 12345678901234567890 vuelve como 12345678901234567000. Ese cambio silencioso puede romper una búsqueda en la base de datos, aunque la salida parezca perfecta.
+En cambio, este formateador lee el texto con su propio analizador. Cada número conserva las cifras que pegaste, tal como las escribiste.
+Las claves duplicadas y por qué importan
+El estándar permite dos claves con el mismo nombre en un objeto, pero nunca dice qué valor gana. La mayoría de los analizadores se quedan con el último, mientras que otros se quedan con el primero. Por lo tanto, la herramienta marca los duplicados como avisos, ya que suelen indicar una fusión que salió mal.
+
+Tres clics con el formateador JSON de Denwix.
+Cuatro pasos cubren cualquier tarea. Aun así, en la mayoría de los casos el resultado aparece antes de llegar al segundo.
+
+Qué hace diferente a este embellecedor de JSON.
+Un embellecedor de JSON básico solo sangra lo que ya se puede analizar. En cambio, este también explica lo que no se puede analizar, con palabras que un desarrollador cansado puede entender.
+
+Hábitos para un JSON más limpio.
+Un JSON válido puede seguir dando problemas más adelante. Por eso estos hábitos lo mantienen legible, portable y fácil de revisar.
+Minifica para la red, formatea para las personas. Envía JSON compacto entre servicios, ya que cada espacio cuesta bytes. Guarda JSON con sangría en los repositorios, donde la gente lee diffs.
+Envía los ID grandes como cadenas. Si un número puede superar 9.007.199.254.740.991, ponlo entre comillas. Entonces ningún cliente JavaScript podrá redondearlo al recibirlo.
+Elige un solo estilo de nombres. Elige camelCase o snake_case y mantenlo en toda una API. Los estilos mezclados provocan campos que desaparecen en silencio.
+Prefiere null a una clave ausente solo cuando signifique algo. Un valor null dice que el campo existe pero no tiene valor. En cambio, una clave ausente no dice nada, así que decide qué significado quieres.
+Guarda las fechas con el formato ISO 8601. JSON carece de un tipo propio para fechas. Una cadena como 2026-09-17T10:30:00Z se ordena correctamente y se interpreta igual en cualquier lenguaje.
+Pasa el validador antes de cada commit. Un archivo de configuración roto a menudo detiene un despliegue al final del proceso. Pégalo aquí primero, porque la comprobación tarda un segundo.
+
+Tres errores de JSON que rompen compilaciones.
+Cada uno se escapa en un vistazo rápido. Sin embargo, un analizador estricto los rechaza todos al instante.
+
+Preguntas frecuentes sobre JSON.
+¿Qué cambia realmente un formateador JSON?
+Únicamente el sangrado y los saltos. Añade saltos de línea y sangría entre los tokens, mientras que cada clave, cadena y número quedan exactamente como los escribiste. Minificar hace lo contrario y vuelve a quitar esos espacios.
+¿Cómo encuentro el error en un JSON no válido?
+Pégalo en el recuadro que ves en esta página. El informe en rojo nombra la línea y la columna, muestra esa línea con un acento circunflejo y explica el problema, como una coma que falta o una cadena sin cerrar.
+¿Un validador JSON es lo mismo que una comprobación de esquema?
+No. Un validador confirma que el texto sigue la gramática de JSON. En cambio, una comprobación de esquema va más allá y revisa nombres y tipos de campos, así que unos datos pueden ser JSON válido y aun así no cumplir un esquema.
+¿Por qué falla mi JSON con comentarios?
+El JSON estándar no tiene ninguna sintaxis de comentarios. Algunas herramientas aceptan una variante flexible llamada JSONC, pero las API y la mayoría de los analizadores esperan la forma estricta, así que primero quita los comentarios.
+¿Ordenar las claves cambia cómo lee los datos mi aplicación?
+Casi nunca. Los objetos JSON no tienen un orden garantizado, así que el código correcto ignora el orden de las claves. Además, los arrays conservan su orden de todos modos, porque la herramienta solo ordena claves de objetos.
+¿Mi JSON pasa por algún servidor?
+No. La página no hace ninguna petición mientras trabajas. Tu navegador analiza, formatea y descarga los datos por sí solo, así que los tokens y los datos personales siguen siendo privados. La única situación en la que se envía algo es si hay un $ref en tu esquema a otro esquema. En ese caso, solo sale esa dirección; ese esquema se recupera para validar tu JSON, que nunca sale de tu navegador.
+¿Hay alguna forma de ver mi JSON como un árbol o un grafo?
+Sí. Usa la opción Árbol o Grafo situada encima del resultado. El árbol se expande un nivel a la vez y tiene un cuadro de búsqueda. El grafo muestra objetos y matrices como tarjetas conectadas. Para archivos muy grandes, se muestran las primeras 600.
+¿Cuál es el tamaño máximo de archivo que procesará el validador de JSON?
+200 MB. La validación se realiza en un hilo separado, por lo que la página sigue siendo utilizable. Para archivos de más de 4 MB, el editor mostrará los primeros 200 KB, pero la validación se realiza en todo el archivo.
+¿Puedo usar un $ref en mi esquema para hacer referencia a un esquema de otro sitio?
+Sí. La herramienta accede al esquema público en la URL que proporcionas para obtener esa información e incluirla en la validación. El JSON que pegaste nunca sale de tu equipo durante esa consulta.
+¿Qué hace «Corrígelo por mí» con mi JSON?
+Corrige algunos errores de sintaxis en tu JSON, como eliminar comentarios, cambiar comillas simples por dobles, añadir comas y dos puntos que faltan, y encerrar las claves entre comillas. Debajo del resultado se muestra una lista de cada cambio realizado. Puedes hacer clic en «Deshacer la corrección» para revertir todos estos cambios.

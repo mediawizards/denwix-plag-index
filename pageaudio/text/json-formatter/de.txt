@@ -1,0 +1,58 @@
+JSON Formatter: Validieren, verschönern und minifizieren.
+Fügen Sie eine API-Antwort in diesen JSON Formatter ein, und er prüft beim Tippen jedes Zeichen. Gültige Daten kommen sauber eingerückt zurück. Kaputte Daten erhalten dagegen eine klare Erklärung und einen Zirkumflex unter dem Fehler.
+
+Warum ein JSON-Formatierer besser ist als Rohdaten zu lesen.
+APIs senden JSON in einer langen Zeile, weil Leerraum Bytes kostet. Maschinen passt das gut, jedoch kann ein Mensch die Verschachtelung über viertausend Zeichen nicht verfolgen.
+Wie bereits erwähnt, ist JSON einfach ein Format, das festlegt, wie Daten strukturiert sein sollen. Ein JSON-Formatter stellt Daten in einer besser lesbaren Form dar.
+Zusätzlich zur Formatierung von JSON validiert dieses Tool auch die Struktur und Syntax der Daten. Bevor etwas anderes ausgeführt wird, werden Sie über den Ort, die Zeile und den Grund für die ungültige Struktur benachrichtigt.
+JSON ist kompakt genug, um es am Stück zu lesen. RFC 8259, die JSON-Spezifikation ist diese ganze Grammatik, und sie ist kürzer als diese Seite.
+JSON erlaubt weniger als JavaScript.
+JSON übernimmt seine Syntax und Struktur von JavaScript. Daher erfordert JSON ebenfalls abschließende Kommas sowie doppelte Anführungszeichen um Zeichenfolgen und geschweifte Klammern.
+Aufgrund der Beschaffenheit von JSON können Compiler- und Editor-Konfigurationsdateien in Ihrer Umgebung funktionieren, aber in einem strengen Compiler ungültig sein. Dieses Tool kann helfen, solche Probleme zu beheben.
+Ebenso haben NaN, undefined und Infinity in JSON nichts zu suchen. Nutzen Sie stattdessen null oder eine Zeichenkette.
+Warum lange Zahlen anderswo Ziffern verlieren.
+Der von Ihnen eingegebene Text wird in JSON konvertiert. Beim Parsen von JSON werden Zahlen als 64-Bit-Gleitkommazahlen gespeichert. Zahlen größer als 9.007.199.254.740.991 werden abgeschnitten.
+Die ID 12345678901234567890 wird auf 12345678901234567000 gekürzt. Obwohl die Ausgabe korrekt erscheint, verstößt die Kürzung gegen die Einschränkungen der ID und kann eine Abfrage beeinträchtigen.
+Dieser Formatierer liest den Text stattdessen mit seinem eigenen Parser. Jede Zahl behält also die Ziffern, die Sie eingefügt haben, genau wie geschrieben.
+Doppelte Schlüssel und warum sie wichtig sind
+Der JSON-Standard legt nicht fest, welcher Wert im Falle einer Mehrdeutigkeit Vorrang haben soll. Die meisten JSON-Parser verwenden die Left-Hand-Win-Regel; einige verwenden jedoch die Right-Hand-Win-Regel. Daher wird eine Mehrdeutigkeit als Warnung gemeldet.
+
+So nutzen Sie diesen JSON Formatter.
+Vier Schritte decken jede Aufgabe ab. In den meisten Fällen erscheint das Ergebnis jedoch, bevor Sie beim zweiten sind.
+
+Was diesen JSON-Beautifier anders macht.
+JSON-Dateien werden automatisch eingerückt und formatiert. Zusätzlich zur Formatierung wird erklärt, warum und an welcher Stelle eine Datei nicht ordnungsgemäß formatiert werden konnte.
+
+Gewohnheiten für saubereres JSON.
+Auch gültiges JSON kann weiter hinten Ärger machen. Deshalb halten diese Gewohnheiten es lesbar, portabel und leicht zu prüfen.
+Minifizieren für die Leitung, formatieren für Menschen. Senden Sie kompaktes JSON zwischen Diensten, weil jedes Leerzeichen Bytes kostet. Bewahren Sie eingerücktes JSON in Repositorys auf, wo Menschen Diffs lesen.
+Große IDs als Zeichenketten senden. Könnte eine Zahl über 9.007.199.254.740.991 wachsen, setzen Sie sie in Anführungszeichen. Dann kann kein JavaScript-Client sie beim Empfang runden.
+Einen Benennungsstil wählen. Wählen Sie camelCase oder snake_case und bleiben Sie in einer ganzen API dabei. Gemischte Stile führen zu Feldern, die still verloren gehen.
+Verwenden Sie null nur dann, um das Fehlen eines Schlüssels darzustellen, wenn der Schlüssel etwas repräsentiert. Ein Null-Wert sagt, dass das Feld existiert, aber keinen Wert hat. Ein fehlender Schlüssel sagt jedoch gar nichts, also entscheiden Sie, welche Bedeutung Sie wollen.
+Daten im Format ISO 8601 schreiben. JSON hat keinen Datumstyp. Eine Zeichenkette wie 2026-09-17T10:30:00Z sortiert sich korrekt und wird in jeder Sprache gleich gelesen.
+Vor dem Commit validieren. Eine kaputte Konfigurationsdatei stoppt ein Deployment oft spät in der Pipeline. Fügen Sie sie zuerst hier ein, denn die Prüfung dauert eine Sekunde.
+
+Drei JSON-Fehler, die Builds kaputt machen.
+Jeder davon entgeht einem schnellen Blick. Jedoch lehnt ein strenger Parser alle sofort ab.
+
+Häufige Fragen zu JSON.
+Was ändert ein JSON-Formatierer eigentlich?
+Nur Leerraum. Er fügt Zeilenumbrüche und Einrückungen zwischen den Tokens ein, während jeder Schlüssel, jede Zeichenkette und jede Zahl genau so bleibt, wie Sie sie geschrieben haben. Zudem, Minifizieren macht das Gegenteil und entfernt diesen Leerraum wieder.
+Wie kann ich fehlerhaftes JSON lesen?
+Geben Sie Ihr JSON in das Feld ein und klicken Sie auf „JSON prüfen“. Außerdem, Wenn ein Syntaxfehler vorliegt, sehen Sie die Zeilen- und Spaltennummer sowie den fehlerhaften Code mit einem Caret.
+Ist ein JSON-Validator dasselbe wie eine Schemaprüfung?
+Nein. Zudem, Ein Validator bestätigt, dass der Text der JSON-Grammatik folgt. Eine Schemaprüfung geht dagegen weiter und testet Feldnamen und Typen, also können Daten gültiges JSON sein und trotzdem an einem Schema scheitern.
+Warum scheitert mein JSON mit Kommentaren?
+JSON unterstützt keine Kommentare. Außerdem, Einige Tools erlauben gelockerte Versionen von JSON, sogenannte JSONC, aber um sicherzugehen, sollten Sie Kommentare entfernen.
+Wird es meine App beeinträchtigen, wenn Schlüssel sortiert werden?
+Wahrscheinlich wird es Ihre App nicht beeinträchtigen. Zudem, Da JSON-Objekte ungeordnet sind, kann gültiges JSON Schlüssel in beliebiger Reihenfolge enthalten.
+Landet mein JSON auf einem Server?
+Nein. Die Seite sammelt während Ihrer Nutzung keine Informationen. Außerdem, Ihr Browser liest und formatiert die Daten. Zudem, JSON wird formatiert, wobei persönliche Informationen entfernt werden. Es gibt nur eine Ausnahme, nämlich wenn es in dem Schema einen $ref zu einer anderen URL gibt. In diesem Fall ruft der Server dieses Schema für Sie ab. Ihr JSON bleibt auf Ihrem Computer.
+Gibt es eine Möglichkeit, mein JSON als Baum oder Graph anzuzeigen?
+Ja. Verwenden Sie eine der Optionen oberhalb des Ergebnisses, um entweder einen Baum oder einen Graphen anzuzeigen. Im Baum können Sie jeweils eine Ebene erweitern und das Suchfeld verwenden, um das Gesuchte zu finden. Der Graph zeigt Objekte und Arrays als verbundene Karten an. Bei sehr großen Dateien werden die ersten 600 angezeigt.
+Wie groß darf eine Datei maximal sein, die der JSON Validator verarbeitet?
+200 MB. Während die Validierung in einem Hintergrundprozess stattfindet, können Sie die Seite weiterhin verwenden. Bei Dateien größer als 4 MB werden im Editor nur die ersten 200 KB angezeigt, aber die gesamte Datei wird validiert.
+Kann mein Schema einen $ref auf eine andere Website enthalten?
+Ja. Unser Server ruft dieses Schema ab, damit es für die Validierung verwendet werden kann. Das Einzige, was von Ihrem Browser gesendet wird, ist die URL des Schemas.
+Was bewirkt „Für mich reparieren“ bei meinem JSON?
+Es nimmt die notwendigen Änderungen vor, um die Syntax Ihres JSON zu korrigieren. Dazu gehören das Entfernen und Hinzufügen verschiedener Zeichen sowie das Hinzufügen von Anführungszeichen um Objektschlüssel. Unterhalb des Ergebnisses wird eine Liste der vorgenommenen Änderungen angezeigt. Mit „Reparatur rückgängig machen“ können Sie Ihr JSON in den ursprünglichen Zustand zurückversetzen.

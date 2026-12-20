@@ -1,0 +1,58 @@
+Formateur JSON: Valider, embellir et minifier.
+Exemple de réponse d’API ici — copiez/collez quelque part, ou utilisez ce formateur JSON (vérifiez après chaque frappe) Formatez les résultats avec une indentation pour des données valides. La raison pour laquelle l’erreur de données incorrectes survient est relativement simple: faites un accent circonflexe sur le caractère en question.
+
+Pourquoi un formateur JSON vaut mieux que des données brutes.
+Les API acceptent parfaitement une ligne de JSON; les espaces coûtent cher (en octets). Oui, ça fonctionne pour une machine, mais enfin, qui veut gérer le masquage de milliers de caractères?
+Les formateurs JSON ajoutent des retours à la ligne; le formatage garantit que chaque objet est à son propre niveau, et que chaque tableau aussi. Les données, en revanche, sont statiques — caractère par caractère.
+Cela les lit et valide aussi le JSON. Si quelque part, une virgule là où elle ne devrait pas être, vous obtenez des numéros de ligne et de colonne ainsi que la raison, sans exécuter quoi que ce soit.
+La norme JSON est si brève qu’on la lit en une fois. La RFC 8259, la spécification JSON contient toute cette grammaire, et elle est plus courte que cette page.
+JSON tolère moins de choses que JavaScript.
+Le JSON que vous avez l’habitude de voir en JavaScript n’est pas tout à fait le même: il accepte beaucoup moins. Les guillemets doivent être des guillemets doubles, de même pour chaque chaîne de caractères, et si j’ajoute une virgule de fin après le dernier élément, alors c’est déjà document cassé.
+Non: plutôt, ce format ne fournit aucun commentaire. C’est pourquoi le fichier de configuration que vous pouvez ouvrir dans un éditeur, mais qui ne fonctionne pas avec un parseur strict, indique exactement où se situe le problème.
+De même, NaN, undefined et Infinity n’ont pas leur place en JSON. Utilisez plutôt null ou une chaîne.
+Pourquoi les grands nombres perdent des chiffres ailleurs.
+Ce texte est généralement envoyé au visualiseur au travers de JSON. parse( ), qui conserve chaque nombre en mémoire sous la forme d’une valeur flottante codée sur 64 bits. Arrondi silencieusement au-delà de 9 007 199 254 740 991 en entiers.
+Un bon exemple: 12345678901234567890 renvoie 12345678901234567000. Une modification aussi mineure peut faire échouer une requête de base de données en cours au même moment où la sortie semble être totalement correcte.
+Ce formateur utilise en interne son propre parseur pour analyser le texte. Tous les chiffres conservent tous les chiffres décimaux saisis, sans tenir compte de la manière dont ils étaient écrits dans le format d’origine.
+Les clés en double et pourquoi elles comptent
+Avec la norme, on peut avoir deux clés portant le même nom pour un objet, mais elle ne vous dit jamais quelle valeur « gagne ». Certains parseurs prennent la première, d’autres la dernière, et certains semblent juste collecter les deux. Cela conduit l’outil à traiter les doublons comme des avertissements, car cela peut empêcher une fusion.
+
+Le formateur JSON, étape par étape.
+Quatre étapes couvrent toutes les tâches. Toutefois, la réponse peut généralement être observée avant même d’arriver à l’étape deux.
+
+Ce qui distingue cet embellisseur JSON.
+Ce formateur JSON très simpliste ne couvre que ce qu’il connaît. Celui-ci aussi, sauf qu’il contient en plus des mots décrivant ce qu’il ne peut pas analyser — des mots auxquels vous pouvez recourir en tant que développeur fatigué.
+
+Des habitudes pour un JSON plus propre.
+Le JSON correct peut encore conduire à un souci plus tard! OK, mais de bonnes habitudes se résument en quelque sorte à le garder lisible, portable et facile à réutiliser lorsque vous avez besoin de le relire.
+Format réseau en humain minifié S’il s’agit de JSON entre services, brûlez-le (chaque octet compte). N’utilisez pas de JSON « joliment formaté » dans des dépôts lisibles par les humains pour les diffs tant que ces conventions ne sont pas entièrement définies.
+Envoyez les identifiants longs sous forme de chaînes. Encadrez par des guillemets les nombres au-delà de 9 007 199 254 740 991. Ainsi, aucun client JavaScript ne l’arrondira après l’avoir reçu.
+Tenez-vous à un seul style de nommage. Adoptez une convention de nommage et respectez-la: CamelCase ou snake_case, mais pas les deux tout au long de l’API. Les nouveaux champs disparaissent discrètement, ne laissant rien derrière, en juxtaposant les formes.
+Ou bien mettez null pour une clé inexistante, mais uniquement si cela ne risque pas de semer la confusion. NaN signifie qu’un champ existe, mais que sa valeur n’existe pas non plus. À l’inverse, l’absence d’une clé n’a aucune signification: faites donc connaître votre intention.
+Notez les dates au format ISO 8601. JSON ne connaît aucun type réservé aux dates. Une chaîne comme 2026-09-17T10:30:00Z se trie correctement et se lit de la même façon dans tous les langages.
+Validez avant de committer. Si un fichier de configuration est cassé, il échoue souvent à un déploiement tardif dans le pipeline. D’abord, collez-le ici — car vous avez besoin d’une étape de vérification.
+
+Trois erreurs JSON qui cassent les builds.
+Tout cela se produit en une seule ligne de visibilité. En revanche, un parseur plus strict ne les considère pas du tout; il rejette tout ce type d’attaques le plus rapidement possible.
+
+Les questions fréquentes sur JSON.
+Que change vraiment un formateur JSON?
+Uniquement des espaces. Il montre comment les retours à la ligne et l’indentation sont ajoutés entre les jetons, que chaque clé, chaîne et nombre soit prédit exactement comme saisi. Bien sûr, la minification fait l’inverse: elle supprime à nouveau ces espaces.
+Apprendre l’erreur « Invalid JSON » Comment trouver
+Colle-le dans la zone juste au-dessus. Le rapport rouge t’indique la ligne et la colonne, encadre la ligne environnante avec un chevron (v) et explique ce qui n’allait pas: une virgule manquante ou une guillemet de fermeture non valide.
+La validation du schéma JSON, c’est ça?
+Non. Un validateur vérifie le texte par rapport aux contraintes définies dans la grammaire JSON. En revanche, la validation par schéma pour des données JSON est bien plus puissante: elle vérifie qu’un objet existe, et aussi quel est le type du nom du champ, ainsi que le type de champ pouvant apparaître dans l’objet JSON sous cette clé; ce qui signifie que tu peux avoir un JSON valide mais non conforme à un quelconque schéma.
+Q: Pourquoi mon JSON avec des commentaires n’a pas fonctionné?
+Le format JSON lui-même est trop restrictif pour autoriser des commentaires dans les fichiers. Maintenant, quelques outils acceptent une version légèrement assouplie appelée JSONC (JSON avec commentaires), mais les API et la plupart des analyseurs s’attendent au format strict, donc nous allons certainement commencer par supprimer les commentaires.
+Trier les clés ne modifie pas la façon dont mon application lit les données.
+Presque jamais. Objets JSON: les objets JSON sont des collections non ordonnées de paires clé-valeur: donc un bon code ne doit pas s’appuyer sur l’ordre des clés. De plus, dans tous les cas, l’ordre des tableaux est préservé: car JSON:API ne réordonne que les clés dans les objets.
+Mon JSON part-il sur un serveur?
+Non. C’est la page qui ne déclenche pas de requête au moment où vous tapez. Cela s’explique par le fait que la manière dont fonctionne votre navigateur n’autorise pas plus d’un traitement, formatage et téléchargement des données à la fois; ainsi, en utilisant un jeton ou n’importe quoi de réellement personnel, cela ne quittera jamais l’appareil des utilisateurs. La seule exception est si votre schéma contient un $ref vers une autre URL. Dans ce cas, le site récupérera ce schéma pour vous.
+Existe-t-il un moyen d’afficher mon JSON sous forme d’arborescence ou de graphe?
+Oui. Cliquez sur Arbre ou Graphe au-dessus du résultat. Avec l’arborescence, vous pouvez la développer un niveau à la fois et effectuer des recherches. Le graphe affiche les objets et les tableaux sous forme de « cartes » reliées entre elles. Si votre JSON est très volumineux, seules les 600 premières « cartes » seront affichées.
+Quelle est la taille maximale d’un fichier JSON que le validateur peut vérifier?
+200 Mo. Pendant la vérification, vous pouvez utiliser librement la page. Si le fichier fait plus de 4 Mo, les 200 premiers Ko seront affichés dans l’éditeur, mais tout le fichier est vérifié.
+Puis-je référencer dans mon schéma un schéma situé sur un autre site?
+Oui. L’outil accédera à ce site pour récupérer le schéma et l’utilisera pour valider votre JSON. La seule information envoyée depuis votre navigateur est l’adresse du schéma.
+Quelles modifications « Corriger pour moi » apporte-t-il à mon JSON?
+Il corrige uniquement les erreurs de syntaxe dans votre JSON, comme la suppression des commentaires, le remplacement des guillemets simples, ainsi que l’ajout des virgules et des deux-points manquants. Une liste des modifications effectuées se trouve sous le résultat. Avec Annuler la correction, vous pouvez annuler ces modifications pour restaurer votre texte d’origine.

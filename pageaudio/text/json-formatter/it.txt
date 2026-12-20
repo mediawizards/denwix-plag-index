@@ -1,0 +1,58 @@
+Formattatore JSON: Valida, abbellisci e minifica.
+Incolla una risposta API in questo formattatore JSON e controllerà ogni carattere mentre scrivi. I dati validi tornano con rientri ordinati. Invece i dati rotti ricevono una spiegazione chiara e un accento circonflesso sotto l’errore.
+
+Perché un formattatore JSON batte la lettura dei dati grezzi.
+Le API inviano JSON su un’unica lunga riga, perché gli spazi costano byte. Alle macchine va bene, ma una persona non riesce a seguire l’annidamento su quattromila caratteri.
+Un formattatore JSON aggiunge a capo e rientri, così ogni oggetto e ogni array sta al proprio livello. Nel frattempo i dati restano identici, carattere per carattere.
+Lo stesso lettore funziona anche come validatore JSON. Se una sola virgola è al posto sbagliato, conosci riga, colonna e motivo prima che venga eseguito qualsiasi altra cosa.
+JSON è abbastanza piccolo da leggerlo tutto d’un fiato. La RFC 8259, la specifica JSON contiene tutta quella grammatica, ed è più corta di questa pagina.
+JSON è meno permissivo di JavaScript.
+JSON ha preso l’aspetto da JavaScript, tuttavia accetta molto meno. Le chiavi richiedono le virgolette doppie, le stringhe pure, e una virgola dopo l’ultimo elemento rompe il documento.
+Nel formato non esistono nemmeno i commenti. Per questo un file di configurazione che funziona nel tuo editor può fallire in un parser rigoroso, e questo strumento indica il punto esatto.
+Allo stesso modo, NaN, undefined e Infinity non hanno posto in JSON. Usa invece null o una stringa.
+Perché altrove i numeri lunghi perdono cifre.
+La maggior parte dei visualizzatori passa il testo in JSON.parse(), che memorizza ogni numero come float a 64 bit. Poi gli interi oltre 9.007.199.254.740.991 vengono arrotondati in silenzio.
+Per esempio, l’ID 12345678901234567890 torna come 12345678901234567000. Quella modifica silenziosa può rompere una ricerca nel database, anche se l’output sembra perfetto.
+Invece questo formattatore legge il testo con il proprio parser. Ogni numero conserva le cifre che hai incollato, esattamente come scritte.
+Le chiavi duplicate e perché contano
+Lo standard consente due chiavi con lo stesso nome in un oggetto, ma non dice mai quale valore vince. La maggior parte dei parser tiene l’ultima, mentre alcuni tengono la prima. Perciò lo strumento segnala i duplicati come avvisi, poiché di solito indicano un’unione andata male.
+
+Il formattatore JSON, passo dopo passo.
+Quattro passaggi coprono ogni lavoro. Tuttavia nella maggior parte dei casi il risultato compare prima di arrivare al secondo.
+
+Cosa rende diverso questo JSON beautifier.
+Un JSON beautifier di base rientra solo ciò che si analizza già. Invece questo spiega anche ciò che non si analizza, con parole che uno sviluppatore stanco può usare.
+
+Abitudini per un JSON più pulito.
+Anche un JSON valido può creare problemi più avanti. Perciò queste abitudini lo mantengono leggibile, portabile e facile da rivedere.
+Minifica per la rete, formatta per le persone. Invia JSON compatto tra i servizi, poiché ogni spazio costa byte. Tieni JSON con rientri nei repository, dove le persone leggono i diff.
+Passa gli ID molto grandi come stringhe. Se un numero può superare 9.007.199.254.740.991, mettilo tra virgolette. Così nessun client JavaScript potrà arrotondarlo in arrivo.
+Scegli un solo stile di nomi. Scegli camelCase o snake_case e mantienilo in tutta un’API. Gli stili misti portano a campi che spariscono in silenzio.
+Preferisci null a una chiave mancante solo quando significa qualcosa. Un valore null dice che il campo esiste ma non ha valore. Invece una chiave mancante non dice nulla, quindi decidi quale significato vuoi.
+Usa il formato ISO 8601 per le date. JSON non prevede un tipo apposito per le date. Una stringa come 2026-09-17T10:30:00Z si ordina correttamente e si legge allo stesso modo in ogni linguaggio.
+Valida prima del commit. Un file di configurazione rotto spesso blocca un deploy tardi nella pipeline. Incollalo prima qui, perché il controllo richiede un secondo.
+
+Tre errori JSON che rompono le build.
+Ognuno sfugge a un’occhiata veloce. Tuttavia un parser rigoroso li rifiuta tutti subito.
+
+Domande frequenti su JSON.
+Cosa cambia davvero un formattatore JSON?
+Solo gli spazi. Aggiunge a capo e rientri tra i token, mentre ogni chiave, stringa e numero resta esattamente come l’hai scritto. La minificazione fa il contrario e toglie di nuovo quegli spazi.
+Come trovo l’errore in un JSON non valido?
+Inseriscilo nel campo qui sopra. Il report rosso indica riga e colonna, mostra quella riga con un accento circonflesso e spiega il problema, come una virgola mancante o una stringa non chiusa.
+Un validatore JSON è come un controllo dello schema?
+No. Un validatore conferma che il testo segue la grammatica JSON. Invece un controllo dello schema va oltre e verifica nomi e tipi dei campi, quindi i dati possono essere JSON valido e tuttavia non rispettare uno schema.
+Perché il mio JSON con i commenti fallisce?
+Il JSON standard non ha alcuna sintassi per i commenti. Alcuni strumenti accettano una variante permissiva chiamata JSONC, tuttavia le API e la maggior parte dei parser si aspettano la forma rigorosa, quindi togli prima i commenti.
+Ordinare le chiavi cambia il modo in cui l’app legge i dati?
+Quasi mai. Gli oggetti JSON non hanno un ordine garantito, quindi il codice corretto ignora l’ordine delle chiavi. Inoltre gli array mantengono comunque il loro ordine, perché lo strumento ordina solo le chiavi degli oggetti.
+Il mio JSON finisce su qualche server?
+No. La pagina non fa alcuna richiesta mentre lavori. Il browser analizza, formatta e scarica i dati da solo, quindi token e dati personali restano privati. L'unica eccezione è se il tuo schema contiene un $ref a un altro URL. In tal caso, quello schema viene recuperato dal sito per convalidare il tuo JSON, che resta nel tuo browser.
+Posso visualizzare il mio JSON come albero o come grafo?
+Sì. Usa l'opzione Albero o Grafo sopra il risultato per visualizzarlo. L'albero si espande un livello alla volta e dispone di una casella di ricerca. Il grafo mostra oggetti e array come riquadri collegati tra loro. Per i file molto grandi, la visualizzazione è limitata ai primi 600 riquadri.
+Qual è il limite di dimensione per un file che posso convalidare con questo strumento?
+200 MB. La convalida viene eseguita in un thread separato, quindi puoi continuare a usare la pagina. I file di dimensioni superiori a 4 MB vengono troncati ai primi 200 KB per la visualizzazione nell'editor, ma l'intero file viene convalidato.
+Posso fare riferimento a uno schema situato su un altro sito con un $ref nel mio schema?
+Sì. Il nostro server recupererà quello schema e lo utilizzerà per convalidare il tuo JSON. L'unica informazione inviata al server è l'URL dello schema.
+Quali modifiche apporta «Correggilo per me» al mio JSON?
+Rimuove e aggiunge vari elementi di sintassi per correggere gli errori nel tuo JSON. Ogni modifica è elencata sotto il risultato e tutte possono essere annullate usando «Annulla la correzione».
