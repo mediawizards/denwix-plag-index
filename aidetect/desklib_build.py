@@ -111,11 +111,12 @@ probe = [chunks(r["text"])[0][0] for r in ours[:40]]
 with torch.no_grad():
     ref_p = [float(torch.sigmoid(model(torch.tensor([[CLS] + i + [SEP]]), torch.ones(1, len(i) + 2, dtype=torch.long)))) for i in probe]
 del model
+C = {"MatMulConstBOnly": True}
 VARIANTS = [
-    ("QInt8 per-channel MatMul", dict(weight_type=QuantType.QInt8, per_channel=True, op_types_to_quantize=["MatMul"])),
-    ("QInt8 MatMul", dict(weight_type=QuantType.QInt8, op_types_to_quantize=["MatMul"])),
-    ("QUInt8 per-channel reduce-range MatMul", dict(weight_type=QuantType.QUInt8, per_channel=True, reduce_range=True, op_types_to_quantize=["MatMul"])),
-    ("QInt8 per-channel all", dict(weight_type=QuantType.QInt8, per_channel=True)),
+    ("QUInt8 per-channel reduce-range, const-B MatMul", dict(weight_type=QuantType.QUInt8, per_channel=True, reduce_range=True, extra_options=C)),
+    ("QInt8 per-channel, const-B MatMul", dict(weight_type=QuantType.QInt8, per_channel=True, extra_options=C)),
+    ("QUInt8, const-B MatMul", dict(weight_type=QuantType.QUInt8, extra_options=C)),
+    ("QInt8 per-channel, const-B MatMul only", dict(weight_type=QuantType.QInt8, per_channel=True, op_types_to_quantize=["MatMul"], extra_options=C)),
 ]
 sess = ort.InferenceSession("fp32/model.onnx", so, providers=["CPUExecutionProvider"])
 d = [abs(score(i) - p) for i, p in zip(probe, ref_p)]
