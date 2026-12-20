@@ -111,19 +111,40 @@ probe = [chunks(r["text"])[0][0] for r in ours[:40]]
 with torch.no_grad():
     ref_p = [float(torch.sigmoid(model(torch.tensor([[CLS] + i + [SEP]]), torch.ones(1, len(i) + 2, dtype=torch.long)))) for i in probe]
 del model
-C = {"MatMulConstBOnly": True}
+import onnx
+from onnxruntime.quantization.matmul_nbits_quantizer import MatMulNBitsQuantizer
+
+
+def nbits(bits, gather):
+    """Weight-only block quantization (activations stay float: DeBERTa-v3 has outlier activations that
+    per-tensor activation quantization destroys)."""
+    def run(src, dst):
+        kw = dict(bits=bits, block_size=32, is_symmetric=True)
+        if gather:
+            kw["op_types_to_quantize"] = ("MatMul", "Gather")
+            kw["quant_axes"] = (("MatMul", 0), ("Gather", 1))
+        q = MatMulNBitsQuantizer(onnx.load(src), **kw)
+        q.process()
+        q.model.save_model_to_file(dst, use_external_data_format=False)
+    return run
+
+
 VARIANTS = [
-    ("QUInt8 per-channel reduce-range, const-B MatMul", dict(weight_type=QuantType.QUInt8, per_channel=True, reduce_range=True, extra_options=C)),
-    ("QInt8 per-channel, const-B MatMul", dict(weight_type=QuantType.QInt8, per_channel=True, extra_options=C)),
-    ("QUInt8, const-B MatMul", dict(weight_type=QuantType.QUInt8, extra_options=C)),
-    ("QInt8 per-channel, const-B MatMul only", dict(weight_type=QuantType.QInt8, per_channel=True, op_types_to_quantize=["MatMul"], extra_options=C)),
+    ("4-bit blocks, MatMul + embeddings", nbits(4, True)),
+    ("4-bit blocks, MatMul", nbits(4, False)),
+    ("8-bit blocks, MatMul + embeddings", nbits(8, True)),
+    ("8-bit blocks, MatMul", nbits(8, False)),
 ]
 sess = ort.InferenceSession("fp32/model.onnx", so, providers=["CPUExecutionProvider"])
 d = [abs(score(i) - p) for i, p in zip(probe, ref_p)]
 print(f"fp32 onnx vs torch: mean |dp| {np.mean(d):.4f} max {np.max(d):.4f}", flush=True)
 best = None
 for name, kw in VARIANTS:
-    quantize_dynamic("fp32/model.onnx", "q.onnx", **kw)
+    try:
+        kw("fp32/model.onnx", "q.onnx")
+    except Exception as e:  # noqa: BLE001
+        print(f"variant {name}: failed {str(e)[:150]}", flush=True)
+        continue
     sess = ort.InferenceSession("q.onnx", so, providers=["CPUExecutionProvider"])
     d = [abs(score(i) - p) for i, p in zip(probe, ref_p)]
     mb = os.path.getsize("q.onnx") / 1e6
@@ -148,7 +169,7 @@ ms = (time.time() - t0) * 1000 / nch
 H = lambda rs: np.array([p for r in rs if r["label"] == 0 for p, _ in r["ch"]])
 A = lambda rs: np.array([p for r in rs if r["label"] == 1 for p, _ in r["ch"]])
 h, a = H(ours), A(ours)
-rep = [f"int8: {best[0]}, {best[3]:.0f} MB", f"ours: {len(h)} human chunks, {len(a)} AI chunks; int8 {ms:.0f} ms/chunk (4 threads)", f"parity mean |dp| {np.mean(d):.4f} max {np.max(d):.4f}"]
+rep = [f"quantized: {best[0]}, {best[3]:.0f} MB", f"ours: {len(h)} human chunks, {len(a)} AI chunks; int8 {ms:.0f} ms/chunk (4 threads)", f"parity mean |dp| {np.mean(d):.4f} max {np.max(d):.4f}"]
 folds = [[r for i, r in enumerate(ours) if i % 2 == k] for k in (0, 1)]
 for k in (0, 1):
     t = np.quantile(H(folds[k]), 0.99)
