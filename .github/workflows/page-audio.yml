@@ -4,8 +4,10 @@ on:
     inputs:
       slug: { description: "page slug (text in pageaudio/text/<slug>/)", required: true, default: "plagiarism-checker" }
       ver: { description: "file version", required: true, default: "v3" }
+      chunks_run: { description: "reuse raw chunks from this run id (no TTS)", required: false, default: "" }
 permissions:
   contents: read
+  actions: read
 jobs:
   audio:
     runs-on: ubuntu-latest
@@ -22,6 +24,10 @@ jobs:
           python -m pip install -q uv
           python -m uv tool install --force "remove-ai-watermarks[audio,audio-detect]"
           echo "$HOME/.local/bin" >> $GITHUB_PATH
+      - name: Reuse chunks
+        if: inputs.chunks_run != ''
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh run download "${{ inputs.chunks_run }}" -n "page-audio-chunks-${{ inputs.slug }}" -D pageaudio/out
       - name: Text to speech
         env: { EL_KEY: "${{ secrets.ELEVENLABS_KEY }}" }
         run: node pageaudio/gen.mjs "${{ inputs.slug }}"

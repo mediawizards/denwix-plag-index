@@ -76,7 +76,7 @@ def clean(path, title=''):
             'publisher': 'Denwix.com', 'copyright': 'Denwix.com', 'encoded_by': 'Denwix.com', 'comment': CREDIT, 'description': CREDIT}
     cmd = ['ffmpeg', '-v', 'error', '-y', '-i', src, '-map', '0:a:0', '-map_metadata', '-1', '-map_chapters', '-1',
            '-fflags', '+bitexact', '-flags:a', '+bitexact', '-af', (_loud_af(src) if os.environ.get('DENWIX_LOUD') else 'loudnorm=I=-14:TP=-1:LRA=11'),
-           '-ac', '1', '-ar', '44100', '-b:a', os.environ.get('DENWIX_BITRATE', '64k'), '-id3v2_version', '3', '-write_id3v1', '0']
+           '-ac', '1', '-ar', '44100', '-b:a', os.environ.get('DENWIX_BITRATE', '64k'), '-compression_level', '0', '-id3v2_version', '3', '-write_id3v1', '0']
     for k, v in meta.items(): cmd += ['-metadata', '%s=%s' % (k, v)]
     ok = subprocess.run(cmd + [tmp], capture_output=True).returncode == 0 and os.path.exists(tmp)
     if ok:
