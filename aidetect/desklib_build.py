@@ -50,9 +50,10 @@ print("special", CLS, SEP, tok.unk_token_id, tok.pad_token_id, "vocab", len(tok)
 # 1. export + quantize
 if not os.path.exists("fp32/model.onnx"):
     os.makedirs("fp32", exist_ok=True)
-    x = tok(["An example sentence for the export."], return_tensors="pt")
+    x = tok(["An example sentence for the export. " * 80], return_tensors="pt", padding="max_length", truncation=True, max_length=MAXT + 2)
+    x["attention_mask"][0, 300:] = 0  # padded like every chunk on the page
     torch.onnx.export(model, (x["input_ids"], x["attention_mask"]), "fp32/model.onnx", input_names=["input_ids", "attention_mask"],
-                      output_names=["logit"], dynamic_axes={"input_ids": {0: "b", 1: "t"}, "attention_mask": {0: "b", 1: "t"}, "logit": {0: "b"}},
+                      output_names=["logit"],
                       opset_version=17, dynamo=False)
 so = ort.SessionOptions(); so.intra_op_num_threads = 4
 sess = None
@@ -85,8 +86,11 @@ def chunks(text):
 
 
 def score(ids):
-    a = np.array([[CLS] + ids + [SEP]], dtype=np.int64)
-    z = sess.run(None, {"input_ids": a, "attention_mask": np.ones_like(a)})[0]
+    """Always 512 tokens (the export is traced at that length): [CLS] ids [SEP] then [PAD] with mask 0."""
+    n = len(ids) + 2
+    a = np.full((1, MAXT + 2), tok.pad_token_id, dtype=np.int64); a[0, :n] = [CLS] + ids + [SEP]
+    m = np.zeros((1, MAXT + 2), dtype=np.int64); m[0, :n] = 1
+    z = sess.run(None, {"input_ids": a, "attention_mask": m})[0]
     return float(1 / (1 + np.exp(-float(np.ravel(z)[0]))))
 
 
@@ -113,6 +117,9 @@ VARIANTS = [
     ("QUInt8 per-channel reduce-range MatMul", dict(weight_type=QuantType.QUInt8, per_channel=True, reduce_range=True, op_types_to_quantize=["MatMul"])),
     ("QInt8 per-channel all", dict(weight_type=QuantType.QInt8, per_channel=True)),
 ]
+sess = ort.InferenceSession("fp32/model.onnx", so, providers=["CPUExecutionProvider"])
+d = [abs(score(i) - p) for i, p in zip(probe, ref_p)]
+print(f"fp32 onnx vs torch: mean |dp| {np.mean(d):.4f} max {np.max(d):.4f}", flush=True)
 best = None
 for name, kw in VARIANTS:
     quantize_dynamic("fp32/model.onnx", "q.onnx", **kw)
@@ -186,7 +193,7 @@ for r in ours[:30]:
     ref.append({"text": r["text"], "label": r["label"], "ids": [c[0] for c in ch], "words": [c[1] for c in ch], "p": [p for p, _ in r["ch"]]})
 json.dump(ref, open("out/ref.json", "w"))
 meta = {"model": NAME, "license": "MIT", "t_hi": round(t_hi, 6), "t_lo": round(t_lo, 6), "max_tokens": MAXT, "min_words": 300, "doc_min_pct": 20,
-        "cls": CLS, "sep": SEP, "built": time.strftime("%Y-%m-%d"), "report": rep}
+        "cls": CLS, "sep": SEP, "pad": tok.pad_token_id, "seq": MAXT + 2, "built": time.strftime("%Y-%m-%d"), "report": rep}
 json.dump(meta, open("out/desklib.json", "w"), indent=1)
 open("out/LICENSE", "w").write("desklib/ai-text-detector-v1.01 - MIT License (https://huggingface.co/desklib/ai-text-detector-v1.01).\n"
                                "Converted to ONNX int8 for in-browser use by Denwix.\n")

@@ -158,10 +158,18 @@ export async function makeDetector( ort, files ) {
 	const sess = await ort.InferenceSession.create( files.model, { graphOptimizationLevel: 'all' } );
 
 	async function score( ids ) {
-		const a = [ meta.cls, ...ids, meta.sep ];
+		// Always meta.seq (512) tokens, padded: the model was traced at that length.
+		const n = ids.length + 2;
+		const seq = meta.seq || n;
+		const a = new BigInt64Array( seq ).fill( BigInt( meta.pad || 0 ) );
+		const m = new BigInt64Array( seq );
+		[ meta.cls, ...ids, meta.sep ].forEach( ( x, i ) => {
+			a[ i ] = BigInt( x );
+			m[ i ] = 1n;
+		} );
 		const feeds = {
-			input_ids: new ort.Tensor( 'int64', BigInt64Array.from( a, BigInt ), [ 1, a.length ] ),
-			attention_mask: new ort.Tensor( 'int64', new BigInt64Array( a.length ).fill( 1n ), [ 1, a.length ] ),
+			input_ids: new ort.Tensor( 'int64', a, [ 1, seq ] ),
+			attention_mask: new ort.Tensor( 'int64', m, [ 1, seq ] ),
 		};
 		const out = await sess.run( feeds );
 		const z = Number( out.logit.data[ 0 ] );
