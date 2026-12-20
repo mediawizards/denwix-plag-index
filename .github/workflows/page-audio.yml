@@ -26,7 +26,14 @@ jobs:
         env: { EL_KEY: "${{ secrets.ELEVENLABS_KEY }}" }
         run: node pageaudio/gen.mjs "${{ inputs.slug }}"
       - name: Join, clean, tag
+        env: { DENWIX_BITRATE: "64k" }
         run: python pageaudio/build.py "${{ inputs.slug }}" "${{ inputs.ver }}"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: page-audio-chunks-${{ inputs.slug }}
+          path: pageaudio/out/
+          retention-days: 7
       - uses: actions/upload-artifact@v7
         with:
           name: page-audio-${{ inputs.slug }}
