@@ -1,5 +1,5 @@
 {
- "last_check": "2026-12-19",
+ "last_check": "2026-12-21",
  "started": [
   "2026-12-12 build-cirrus.yml {\"wiki\": \"eswiki\", \"name\": \"wn-es\", \"host\": \"es.wikipedia.org\", \"max_chunks\": \"0\", \"promote_to\": \"\"}",
   "2026-12-12 build-cc.yml {\"crawl\": \"CC-MAIN-2026-47\", \"start\": \"4000\", \"files\": \"1000\", \"per_job\": \"25\", \"shard_base\": \"0\"}",
@@ -11,6 +11,7 @@
   "2026-12-16 build-x.yml {\"lang\": \"de\", \"sources\": \"wikisource,wikibooks,wikinews\", \"max_per_source\": \"0\"}",
   "2026-12-17 build-x.yml {\"lang\": \"fr\", \"sources\": \"wikisource,wikibooks,wikinews\", \"max_per_source\": \"0\"}",
   "2026-12-18 build-x.yml {\"lang\": \"it\", \"sources\": \"wikisource,wikibooks,wikinews\", \"max_per_source\": \"0\"}",
-  "2026-12-19 build-x.yml {\"lang\": \"ar\", \"sources\": \"wikisource,wikibooks,wikinews\", \"max_per_source\": \"0\"}"
+  "2026-12-19 build-x.yml {\"lang\": \"ar\", \"sources\": \"wikisource,wikibooks,wikinews\", \"max_per_source\": \"0\"}",
+  "2026-12-21 build-cc.yml {\"crawl\": \"CC-MAIN-2026-51\", \"start\": \"4000\", \"files\": \"1000\", \"per_job\": \"25\", \"shard_base\": \"0\"}"
  ]
 }
