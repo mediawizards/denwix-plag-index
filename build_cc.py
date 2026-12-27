@@ -13,6 +13,7 @@ from build_cirrus import stage
 BASE = "https://data.commoncrawl.org/"
 LANG3 = {"eng": "en", "spa": "es", "deu": "de", "fra": "fr", "ita": "it", "ara": "ar"}
 BAD = re.compile(r"porn|xxx|sex|adult|escort|casino|betting|bet365|slot|hentai|nude|cam(s|girl)|viagra|cialis|loan|torrent|crack|keygen|replica", re.I)
+MAX_SECONDS = 285 * 60  # the job is killed at 340 min and would lose everything: stop reading, save what is there
 UA = {"User-Agent": "DenwixPlagIndex/1.0 (plagiarism checker; fingerprints only)"}
 
 
@@ -53,7 +54,11 @@ def main():
     a = ap.parse_args()
     paths = gzip.decompress(fetch(f"crawl-data/{a.crawl}/wet.paths.gz")).decode().split()[a.start:a.start + a.count]
     per = {l: {} for l in LANG3.values()}
+    started = time.time()
     for i, p in enumerate(paths):
+        if time.time() - started > MAX_SECONDS:
+            print(f"time limit: saving {i} of {len(paths)} files", flush=True)
+            break
         raw = fetch(p)
         if not raw:
             continue
